@@ -16,7 +16,7 @@ An interactive viewer for fusion transcripts, built for long-read RNA sequencing
 
 ![Junctura Viewer showing an EML4::ALK fusion as a metro map](docs/screenshot.png)
 
-> **Status: early release (0.1).** The viewer opens caller output directly in the browser, and the `junctura` command turns indexed BAM files and a GTF into a report with the real reads. Formats and options may still change; see the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
+> **Status: early release (0.1).** The viewer opens caller output directly in the browser, and the `junctura` command turns indexed BAM files and a GTF into a report with the real reads. Formats and options may still change; see the [changelog](CHANGELOG.md).
 
 ## Why
 
@@ -78,21 +78,7 @@ The command reads indexed BAM or CRAM files, local or remote, and only the regio
 | [JAFFA / JAFFAL](https://github.com/Oshlack/JAFFA) | `jaffa_results.csv` | genes, breakpoints, spanning reads, frame, classification |
 | [Arriba](https://github.com/suhrig/arriba) | `fusions.tsv` | genes, breakpoints, split reads and discordant mates, frame, confidence |
 
-The format is detected from the header. Details are in [docs/input-formats.md](docs/input-formats.md). From caller output alone Junctura Viewer shows the junction, its support and a call list; exon, isoform, read and protein views need the reads and an annotation (see [docs/real-data.md](docs/real-data.md)).
-
-## Roadmap
-
-- [x] Interactive views on simulated long-read data: metro map, sashimi, reads, protein, genome, junction sequence
-- [x] Multiple samples and side-by-side comparison
-- [x] Reading CTAT-LR-Fusion, STAR-Fusion, JAFFAL and Arriba output
-- [x] SVG and PNG export
-- [x] A command-line report generator from BAM and GTF, with a sample sheet
-- [x] Frame, protein and Pfam domains from the annotation
-- [x] Reads on the genome, and a collapsed exon model of all isoforms
-- [ ] Load reads (BAM with index) and a gene annotation (GTF) in the browser
-- [ ] Isoform discovery from reads, including novel exons
-- [ ] Consensus across callers
-- [ ] A Nextflow module for the report generator
+The format is detected from the header; see [docs/input-formats.md](docs/input-formats.md). Caller output with a sample column, such as merged CTAT-LR-Fusion or JAFFAL results, is matched to the samples of the sheet.
 
 ## Contributing
 
@@ -102,4 +88,4 @@ Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 
 Junctura Viewer is released under the [MIT licence](LICENSE). It is research software provided as is, without warranty of any kind. It is not a medical device and must not be used for diagnosis or treatment decisions.
 
-Gene, transcript and protein identifiers belong to their respective databases (HGNC, RefSeq, UniProt). Caller names refer to the independent projects linked above; Junctura Viewer is not affiliated with them.
+Gene, transcript, protein and domain identifiers belong to their respective databases (HGNC, Ensembl, GENCODE, UniProt, Pfam). Caller names refer to the independent projects linked above; Junctura Viewer is not affiliated with them.
