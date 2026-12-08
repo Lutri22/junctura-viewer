@@ -959,8 +959,8 @@ def build(args):
             if cc:
                 ln = b0.get_reference_length(cc)
                 chroms[c] = [round(ln / 1e6, 2), round(cen.get(c, ln / 2) / 1e6, 2)]
-    ds = {"junctura": 1, "generator": f"junctura-report {VERSION}", "title": args.title, "assay": args.assay, "ref": args.reference,
-          "kick": args.title, "footer": args.footer or f"Reads from {len(samples)} BAM files. Annotation: {pathlib.Path(args.gtf).name}.",
+    ds = {"junctura": 1, "generator": f"junctura-report {VERSION}", "title": args.title or f"report from {len(samples)} samples", "assay": args.assay, "ref": args.reference,
+          "kick": args.title or f"report from {len(samples)} samples", "footer": args.footer or f"Reads from {len(samples)} BAM files. Annotation: {pathlib.Path(args.gtf).name}.",
           "chroms": chroms, "groups": groups, "samples": samples, "models": models, "reads": reads_out, "calls": calls}
     return ds
 
@@ -979,7 +979,7 @@ def add_arguments(ap):
     ap.add_argument("--snap", type=int, default=12, help="snap read junctions to annotated exon boundaries within this many nt")
     ap.add_argument("--min-reads", type=int, default=2, help="reads needed for an unannotated junction")
     ap.add_argument("--max-reads", type=int, default=400, help="reads kept per sample and fusion for drawing (counts use all)")
-    ap.add_argument("--title", default="Junctura Viewer report")
+    ap.add_argument("--title", help="shown at the top of the report (default: report from N samples)")
     ap.add_argument("--assay", default="long-read RNA")
     ap.add_argument("--reference", default="GRCh38")
     ap.add_argument("--footer")

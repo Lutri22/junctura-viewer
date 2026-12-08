@@ -24,7 +24,7 @@ Most fusion visualisations show where two genes break and stop there. Junctura V
 
 ## What it shows
 
-- **Metro map of the fusion transcript.** Exons are stations and each isoform is a line as thick as its read count. Skipped exons are hops and stop codons are bars. A **sashimi** view with coverage, junction arcs and exon models drawn to scale is one click away.
+- **Metro map of the fusion transcript.** Exons are stations, sized and spaced by exon and intron length, and each isoform is a line as thick as its read count. Skipped exons are hops and stop codons are bars. A **sashimi** view with coverage, junction arcs and exon models drawn to scale is one click away.
 - **Reads.** Every long read as one row, grouped by isoform, so isoforms are observed rather than inferred.
 - **Protein.** Wild-type partners and the fusion protein aligned, with domains kept or lost and the frame at the junction.
 - **Genome.** The rearrangement behind the fusion, animated for inversions and drawn for translocations.
@@ -33,6 +33,7 @@ Most fusion visualisations show where two genes break and stop there. Junctura V
 - **Evidence and artefact filters.** Junction consistency, anchor lengths, read-through and template-switching checks, and absence from controls.
 - **Samples.** Fusion abundance by group (for example control, tumour, treated), and any two samples side by side with a table of differences.
 - **Novel fusions.** Junctions inside exons and partners with no annotated gene, drawn from read-derived exons.
+- **Zoom and full screen.** Zoom into any figure, drag to pan, or give it the whole screen; it stays interactive.
 - **Publication export.** SVG and high-resolution PNG of each figure, always on a white background.
 
 | Sashimi view | Two samples side by side |

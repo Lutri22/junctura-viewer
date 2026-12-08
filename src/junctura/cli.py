@@ -95,7 +95,14 @@ def main(argv=None):
     p.set_defaults(func=cmd_calls)
 
     args = ap.parse_args(argv)
-    args.func(args)
+    try:
+        args.func(args)
+    except FileNotFoundError as e:
+        sys.exit(f"junctura: {e.filename or e}: file not found")
+    except PermissionError as e:
+        sys.exit(f"junctura: {e.filename or e}: permission denied")
+    except KeyboardInterrupt:
+        sys.exit(130)
 
 
 if __name__ == "__main__":

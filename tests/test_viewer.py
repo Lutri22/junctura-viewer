@@ -33,6 +33,11 @@ def walk(pg):
     for m in ("metro", "sashimi"):
         pg.click('.tabs [data-v="map"]')
         pg.click(f'#mst [data-m="{m}"]')
+    pg.click('#mst [data-m="metro"]')
+    for s in ("even", "scale"):
+        pg.click(f'#msc [data-s="{s}"]')
+    for z in ("in", "in", "out", "fit"):
+        pg.click(f'#zm [data-z="{z}"]')
     pg.click('.tabs [data-v="reads"]')
     for x in ("tx", "gen", "genc"):
         pg.click(f'#rax [data-x="{x}"]')

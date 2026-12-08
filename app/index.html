@@ -154,9 +154,15 @@ svg .pt{fill:var(--bt);stroke:none;font-weight:700;font-size:11px}
 .ln{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .dash{fill:none;stroke-dasharray:1 8;stroke-linecap:round}
 .hit{fill:none;stroke:transparent;stroke-width:22;cursor:pointer;pointer-events:stroke}
-.stn{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}
+.stn{fill:var(--bg);fill-opacity:.6;stroke:var(--ink);stroke-width:2.5}
 .stn.nv{stroke-dasharray:3 2}
 .jx{fill:var(--j);stroke:var(--ink);stroke-width:2.5}
+.jxg{cursor:pointer}.jxg:not(.on) .jx{stroke-width:1.5}
+.brk{fill:none;stroke:var(--ink);stroke-width:1.5}
+.scroll.zoomed{cursor:grab}.scroll.panning{cursor:grabbing;user-select:none}
+.zl{display:inline-flex;align-items:center;padding:0 8px;font-size:12.5px;color:var(--mut);min-width:44px;justify-content:center;border-left:1px solid var(--line)}
+.panel:fullscreen{background:var(--bg);overflow:auto;padding:16px 24px;border:0;border-radius:0}
+.panel:fullscreen .fig{height:calc(100vh - 230px);min-height:420px}
 .stopm{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
 svg .bdg{fill:#1b1f24;stroke:none;font-weight:700}
 .segc{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
@@ -181,7 +187,7 @@ svg .bdg{fill:#1b1f24;stroke:none;font-weight:700}
 .calls td{white-space:normal}
 .calls .mono{font-size:11.5px}
 .callwrap{max-height:340px;overflow:auto}
-.lite .dt,.lite .tabs,.lite #mst,.lite #rax{display:none!important}
+.lite .dt,.lite .tabs,.lite #mst,.lite #rax,.lite #msc{display:none!important}
 body:not(.ds) .dsonly{display:none!important}
 .trk{fill:var(--soft);stroke:var(--mut);stroke-width:.8}
 @media(max-width:1060px){main{grid-template-columns:minmax(0,1fr)}}
@@ -217,8 +223,8 @@ body:not(.ds) .dsonly{display:none!important}
         <button role="tab" data-v="map">Transcripts</button>
         <button role="tab" data-v="reads">Reads</button>
         <button role="tab" data-v="protein">Protein</button>
-      </nav></div><div class="tools"><div class="segc" id="mst" role="group" aria-label="Transcript style"><button type="button" data-m="metro">Metro map</button><button type="button" data-m="sashimi">Sashimi</button></div><div class="segc" id="rax" role="group" aria-label="Alignment axis"><button type="button" data-x="tx" title="Reads on the fusion transcript">Transcript</button><button type="button" data-x="gen" title="Reads on the genome, true scale">Genome</button><button type="button" data-x="genc" title="Reads on the genome with introns shortened">Genome, short introns</button></div><div class="exp" data-t="fig"><span>Export</span><button class="lnk" data-k="svg" type="button">SVG</button><button class="lnk" data-k="png" type="button">PNG</button><button class="lnk" data-k="copy" type="button">Copy PNG</button></div></div></div>
-      <p class="hint">Scroll sideways to see the whole figure.</p>
+      </nav></div><div class="tools"><div class="segc" id="mst" role="group" aria-label="Transcript style"><button type="button" data-m="metro">Metro map</button><button type="button" data-m="sashimi">Sashimi</button></div><div class="segc" id="rax" role="group" aria-label="Alignment axis"><button type="button" data-x="tx" title="Reads on the fusion transcript">Transcript</button><button type="button" data-x="gen" title="Reads on the genome, true scale">Genome</button><button type="button" data-x="genc" title="Reads on the genome with introns shortened">Genome, short introns</button></div><div class="segc" id="msc" role="group" aria-label="Station spacing"><button type="button" data-s="scale" title="Station widths and gaps follow exon and intron lengths">To scale</button><button type="button" data-s="even" title="Every exon the same size">Even</button></div><div class="segc" id="zm" role="group" aria-label="Zoom"><button type="button" data-z="out" title="Zoom out (Ctrl + scroll)" aria-label="Zoom out">−</button><span class="zl tn" id="zl">100%</span><button type="button" data-z="in" title="Zoom in (Ctrl + scroll, or pinch)" aria-label="Zoom in">+</button><button type="button" data-z="fit" title="Fit the figure to the width">Fit</button><button type="button" data-z="fs" title="Show the figure on the whole screen">Full screen</button></div><div class="exp" data-t="fig"><span>Export</span><button class="lnk" data-k="svg" type="button">SVG</button><button class="lnk" data-k="png" type="button">PNG</button><button class="lnk" data-k="copy" type="button">Copy PNG</button></div></div></div>
+      <p class="hint">Scroll sideways or drag to see the whole figure. Zoom with Ctrl + scroll, a pinch or the + and − buttons.</p>
       <div class="scroll"><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Fusion figure"></svg></div></div>
       <div class="legend" id="legend"></div>
       <div class="cap"><p id="cap"></p><button class="btn" id="act" type="button"></button></div>
@@ -369,7 +375,7 @@ const isCtl=g=>DS?(DS.groups.find(x=>x[0]===g)||[])[2]:g==='Control';
 // ---------- state ----------
 let smp=SAMPLES[2],fid='EML4::ALK',Fu,A,B,ISO,ex,J,L,aMax,bMin,reads,F,hist,exact,covA,covB,covT;
 let view='map',sel='A',flipped=false,on=false,sd=1;
-let mstyle='metro',mode='demo',IMP=null,impSel=0,impSample='',cmpL='T1',cmpR='R1',cmpV='metro',uid='m';
+let mstyle='metro',mscale='scale',zoom=1,mode='demo',IMP=null,impSel=0,impSample='',cmpL='T1',cmpR='R1',cmpV='metro',uid='m';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function splitCSV(l){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
 // reads CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL and Arriba outputs
@@ -492,40 +498,71 @@ function bars(W,H,d,o={}){
 const bName=()=>B.novel?`${B.band} (unannotated)`:Fu.b;
 function stopAt(iso){let left=iso.tail*3;for(const x of iso.path.filter(x=>x.g==='b')){const w=x.e-x.s;if(left<=w)return x.s+left;left-=w}return L}
 
+// stations of the metro map: width from exon length, gaps from intron length (both on a square-root scale, introns shrunk 4x),
+// one scale for both partners; with mscale 'even', every station and gap is the same size
+function metroLayout(W,mL,mR){
+  if(!DS){synthGX(A);synthGX(B)}
+  const even=mscale==='even',gapJ=Math.min(160,Math.max(100,W*.1)),SW=even?12:6,GW=even?6:3;
+  const intron=(G,n)=>{const g=G.gx;if(!g||!g[n-1]||!g[n])return null;return G.strand==='-'?g[n-1][0]-g[n][1]-1:g[n][0]-g[n-1][1]-1};
+  const uE=x=>even?0:Math.sqrt(Math.min(x.e-x.s,3000));
+  const uG=(G,n)=>{if(even)return 1;const il=intron(G,n);return il===null?6:il<=0?.3:Math.sqrt(il)*.25};
+  const parts=[[ex.filter(x=>x.g==='a'),A],[ex.filter(x=>x.g==='b'),B]];
+  let fixed=gapJ,units=0;
+  for(const [S,G] of parts)S.forEach((x,i)=>{fixed+=SW;units+=uE(x);if(i){fixed+=GW;units+=uG(G,S[i-1].n)}});
+  const k=Math.max(0,(W-mL-50-mR-30-fixed)/Math.max(1e-9,units)),pos=new Map();let X=mL+50,xJ=0;
+  for(const [S,G] of parts){
+    S.forEach((x,i)=>{if(i){const il=intron(G,S[i-1].n);X+=GW+k*uG(G,S[i-1].n);pos.get(S[i-1]).il=il}const w=SW+k*uE(x);pos.set(x,{x0:X,x1:X+w,xc:X+w/2,cap:!even&&x.e-x.s>3000});X+=w});
+    if(G===A){xJ=X+gapJ/2;X+=gapJ}
+  }
+  return {pos,xJ};
+}
+const kb=n=>n>=1000?(n/1000).toFixed(n>=1e4?0:1)+' kb':n+' nt';
 function metroSVG(W,H){
-  const mL=40,mR=24,xJ=W*.5,yT=Math.round(H*.34),yB=Math.round(H*.7),mid=(yT+yB)/2,nA=A.ex.length,nB=B.ex.length;
-  const x4=n=>mL+50+(n-1)*(xJ-60-(mL+50))/Math.max(1,aMax-1);
-  const xB=n=>xJ+60+(n-bMin)*(W-mR-30-(xJ+60))/Math.max(1,nB-bMin);
-  const xs=x=>x.g==='a'?x4(x.n):xB(x.n),ys=x=>x.g==='a'?yT:yB,sp=(W-mR-30-(xJ+60))/Math.max(1,nB-bMin);
+  const mL=40,mR=24,yT=Math.round(H*.34),yB=Math.round(H*.7),nA=A.ex.length,nB=B.ex.length;
+  const {pos}=metroLayout(W,mL,mR),P=x=>pos.get(x),ys=x=>x.g==='a'?yT:yB;
+  const exA=ex.filter(x=>x.g==='a'),exB=ex.filter(x=>x.g==='b'),lastA=P(exA[exA.length-1]),firstB=P(exB[0]),lastB=P(exB[exB.length-1]);
   const act=ISO.filter(i=>i.n),offs={},maxN=Math.max(1,...act.map(i=>i.n));
   act.forEach((iso,i)=>offs[iso.id]=(i-(act.length-1)/2)*15);
+  // the junction of each isoform: a curve from its last 5' station to its first 3' station; the dot sits at its middle
+  const jc={};
+  for(const iso of act){const la=iso.path.filter(x=>x.g==='a').pop(),fb=iso.path.find(x=>x.g==='b'),o=offs[iso.id],xl=P(la).x1+6,xa=P(fb).x0-6;jc[iso.id]={la,fb,xl,xa,m:(xl+xa)/2,yu:yT+o,yv:yB+o}}
   let s='<defs>';
-  for(const iso of act){const la=iso.path.filter(x=>x.g==='a').pop(),fb=iso.path.find(x=>x.g==='b'),m=(x4(la.n)+14+xB(fb.n)-14)/2;s+=`<linearGradient id="g${uid}${iso.id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0"><stop offset="${(m/W).toFixed(4)}" style="stop-color:var(--a)"/><stop offset="${(m/W).toFixed(4)}" style="stop-color:var(--b)"/></linearGradient>`}
+  for(const iso of act){const m=jc[iso.id].m;s+=`<linearGradient id="g${uid}${iso.id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0"><stop offset="${(m/W).toFixed(4)}" style="stop-color:var(--a)"/><stop offset="${(m/W).toFixed(4)}" style="stop-color:var(--b)"/></linearGradient>`}
   const stops={};
-  for(const iso of act)if(iso.tail){const sa=stopAt(iso),x=iso.path.find(q=>q.g==='b'&&sa>=q.s&&sa<=q.e)||iso.path[iso.path.length-1];stops[iso.id]=f(xB(x.n)+sp*.5);s+=`<clipPath id="k${uid}${iso.id}"><rect x="0" y="0" width="${stops[iso.id]}" height="${H}"/></clipPath>`}
+  for(const iso of act)if(iso.tail){const sa=stopAt(iso),q=iso.path.find(q=>q.g==='b'&&sa>=q.s&&sa<=q.e)||iso.path[iso.path.length-1],r=P(q);stops[iso.id]=f(r.x0+(r.x1-r.x0)*Math.min(1,Math.max(0,(sa-q.s)/Math.max(1,q.e-q.s))));s+=`<clipPath id="k${uid}${iso.id}"><rect x="0" y="0" width="${stops[iso.id]}" height="${H}"/></clipPath>`}
   s+='</defs>';
-  if(aMax<nA||Fu.aCut){const k=nA-aMax;s+=`<line x1="${f(x4(aMax))}" y1="${yT}" x2="${W-mR}" y2="${yT}" class="tail"/>`;for(let i=1;i<=k;i++)s+=`<circle cx="${f(x4(aMax)+60+(i-1)*(W-mR-10-(x4(aMax)+60))/Math.max(1,k-1))}" cy="${yT}" r="3.5" class="tk"/>`;s+=`<text x="${W-mR}" y="${yT-56}" text-anchor="end" class="m">${Fu.a} ${Fu.aCut?'rest of exon '+aMax+', ':''}exons ${aMax+1}–${nA} · not in the fusion</text>`}
-  if(bMin>1){s+=`<line x1="${mL}" y1="${yB}" x2="${f(xB(bMin))}" y2="${yB}" class="tail"/>`;for(let i=1;i<bMin;i++)s+=`<circle cx="${f(mL+6+(i-1)*(xB(bMin)-60-(mL+6))/Math.max(1,bMin-2))}" cy="${yB}" r="3.5" class="tk"/>`;s+=`<text x="${mL}" y="${yB+44}" class="m">${Fu.b} exons 1–${bMin-1} · not in the fusion</text>`}
+  if(aMax<nA||Fu.aCut){const k=nA-aMax,x0=lastA.x1+60;s+=`<line x1="${f(lastA.xc)}" y1="${yT}" x2="${W-mR}" y2="${yT}" class="tail"/>`;for(let i=1;i<=k;i++)s+=`<circle cx="${f(x0+(i-1)*(W-mR-10-x0)/Math.max(1,k-1))}" cy="${yT}" r="3.5" class="tk"/>`;s+=`<text x="${W-mR}" y="${yT-56}" text-anchor="end" class="m">${Fu.a} ${Fu.aCut?'rest of exon '+aMax+', ':''}exons ${aMax+1}–${nA} · not in the fusion</text>`}
+  if(bMin>1){const x1=Math.max(mL+6,firstB.x0-60);s+=`<line x1="${mL}" y1="${yB}" x2="${f(firstB.xc)}" y2="${yB}" class="tail"/>`;for(let i=1;i<bMin;i++)s+=`<circle cx="${f(mL+6+(i-1)*(x1-(mL+6))/Math.max(1,bMin-2))}" cy="${yB}" r="3.5" class="tk"/>`;s+=`<text x="${mL}" y="${yB+44}" class="m">${Fu.b} exons 1–${bMin-1} · not in the fusion</text>`}
   else if(B.novel)s+=`<text x="${mL}" y="${yB+44}" class="m">${B.band}: no annotated gene · stations assembled from reads</text>`;
   for(const iso of [...act].sort((p,q)=>offs[p.id]-offs[q.id])){
-    const o=offs[iso.id],t=f(3+7*Math.sqrt(iso.n/maxN)),p=iso.path;
-    let d=`M${f(x4(p[0].n)-22)},${yT+o} L${f(x4(p[0].n))},${yT+o}`;
-    for(let i=1;i<p.length;i++){const u=p[i-1],x=p[i],X0=xs(x),Y0=ys(x)+o;
-      if(u.g!==x.g){const xl=xs(u)+14,xa=X0-14,m=(xl+xa)/2,Yu=ys(u)+o;d+=` L${f(xl)},${Yu} C${f(m)},${Yu} ${f(m)},${Y0} ${f(xa)},${Y0} L${f(X0)},${Y0}`}
-      else if(ex.indexOf(x)!==ex.indexOf(u)+1){const P=xs(u);d+=` L${f(P+8)},${Y0} C${f(P+22)},${Y0-34} ${f(X0-22)},${Y0-34} ${f(X0-8)},${Y0} L${f(X0)},${Y0}`}
+    const o=offs[iso.id],t=f(3+7*Math.sqrt(iso.n/maxN)),p=iso.path,c=jc[iso.id];
+    let d=`M${f(P(p[0]).x0-22)},${yT+o} L${f(P(p[0]).xc)},${yT+o}`;
+    for(let i=1;i<p.length;i++){const u=p[i-1],x=p[i],X0=P(x).xc,Y0=ys(x)+o;
+      if(u.g!==x.g)d+=` L${f(c.xl)},${c.yu} C${f(c.m)},${c.yu} ${f(c.m)},${c.yv} ${f(c.xa)},${c.yv} L${f(X0)},${Y0}`;
+      else if(ex.indexOf(x)!==ex.indexOf(u)+1){const a=P(u).x1,b=P(x).x0;d+=` L${f(a)},${Y0} C${f(a+14)},${Y0-34} ${f(b-14)},${Y0-34} ${f(b)},${Y0} L${f(X0)},${Y0}`}
       else d+=` L${f(X0)},${Y0}`}
-    const end=f(xB(nB)+18);d+=` L${end},${yB+o}`;
+    const end=f(lastB.x1+18);d+=` L${end},${yB+o}`;
     let extra='';
     if(iso.tail){const xp=stops[iso.id];extra=`<path d="M${xp},${yB+o} L${end},${yB+o}" class="dash" style="stroke:var(--b);stroke-width:${t}"/><path d="M${xp},${yB+o-11} v22" class="stopm"/><text x="${f(+xp+8)}" y="${yB-40+(act.indexOf(iso)%2)*-14}" class="m">${iso.id}: stop codon</text>`}
-    s+=`<g class="svc${iso.id===sel?' on':''}" data-iso="${iso.id}"><path d="${d}" class="ln" style="stroke:url(#g${uid}${iso.id});stroke-width:${t}"${iso.tail?` clip-path="url(#k${uid}${iso.id})"`:''}/>${extra}<path d="${d}" class="hit"/><text x="${f(x4(p[0].n)-30)}" y="${yT+o+4}" text-anchor="end" class="b">${iso.id}</text></g>`;
+    s+=`<g class="svc${iso.id===sel?' on':''}" data-iso="${iso.id}"><path d="${d}" class="ln" style="stroke:url(#g${uid}${iso.id});stroke-width:${t}"${iso.tail?` clip-path="url(#k${uid}${iso.id})"`:''}/>${extra}<path d="${d}" class="hit"/><text x="${f(P(p[0]).x0-30)}" y="${yT+o+4}" text-anchor="end" class="b">${iso.id}</text></g>`;
   }
-  const cap=(x,y,ids,nv)=>{const os=ids.map(i=>offs[i]);if(!os.length)os.push(0);const tp=Math.min(...os)-9,bt=Math.max(...os)+9;return `<rect x="${f(x-6)}" y="${y+tp}" width="12" height="${bt-tp}" rx="6" class="stn${nv?' nv':''}"/>`};
-  for(const x of ex){const ids=act.filter(q=>q.path.includes(x)).map(q=>q.id),X0=xs(x);s+=cap(X0,ys(x),ids,x.g==='b'&&B.novel);const gapx=x.g==='a'?(xJ-110-mL)/Math.max(1,aMax-1):sp;if(gapx>=18||x.n%2===1||x.n===aMax||x.n===bMin)s+=`<text x="${f(X0)}" y="${x.g==='a'?yT-56:yB+44+(bMin>1?0:18)}" text-anchor="middle" class="b tn">${x.lab}</text>`}
-  const main=[...act].sort((p,q)=>q.n-p.n)[0],la=main.path.filter(x=>x.g==='a').pop(),fb=main.path.find(x=>x.g==='b');
-  s+=`<circle cx="${f(xJ)}" cy="${mid}" r="9" class="jx"/><text x="${f(xJ+22)}" y="${mid-4}" class="b">Junction</text><text x="${f(xJ+22)}" y="${mid+13}" class="m">${Fu.a} exon ${la.lab} → ${B.novel?'read-derived exon '+fb.lab:Fu.b+' exon '+fb.lab}</text>`;
+  const gn=x=>x.g==='a'?Fu.a:B.novel?'read-derived':Fu.b;
+  const last={a:-1e9,b:-1e9},must=new Set([exA[0],exA[exA.length-1],exB[0],exB[exB.length-1]]);
+  for(const x of ex){
+    const ids=act.filter(q=>q.path.includes(x)).map(q=>q.id),r=P(x),os=ids.map(i=>offs[i]);if(!os.length)os.push(0);
+    const tp=Math.min(...os)-9,bt=Math.max(...os)+9,y=ys(x),len=x.e-x.s;
+    const tip=`${gn(x)} exon ${x.lab} · ${kb(len)}${r.il!=null?` · intron after it ${kb(Math.max(0,r.il))}`:''}${ids.length?` · isoform${ids.length>1?'s':''} ${ids.join(', ')}`:''}`;
+    s+=`<rect x="${f(r.x0)}" y="${y+tp}" width="${f(r.x1-r.x0)}" height="${bt-tp}" rx="6" class="stn${x.g==='b'&&B.novel?' nv':''}"><title>${tip}</title></rect>`;
+    if(r.cap)s+=`<path d="M${f(r.xc-5)},${y+tp-4} l4,8 M${f(r.xc)},${y+tp-4} l4,8" class="brk"/>`;
+    const gap=r.xc-last[x.g];
+    if(gap>=20||(must.has(x)&&gap>=13)){s+=`<text x="${f(r.xc)}" y="${x.g==='a'?yT-56:yB+44+(bMin>1?0:18)}" text-anchor="middle" class="b tn">${x.lab}</text>`;last[x.g]=r.xc}
+  }
+  const cur=act.find(i=>i.id===sel)||[...act].sort((p,q)=>q.n-p.n)[0];
+  for(const iso of act){const c=jc[iso.id],on=iso===cur,y=(c.yu+c.yv)/2;s+=`<g class="jxg${on?' on':''}" data-iso="${iso.id}"><circle cx="${f(c.m)}" cy="${f(y)}" r="${on?8:5.5}" class="jx"/><title>Isoform ${iso.id} junction: ${Fu.a} exon ${c.la.lab} → ${gn(c.fb)} exon ${c.fb.lab} · ${iso.n} reads</title></g>`}
+  if(cur){const c=jc[cur.id],y=(c.yu+c.yv)/2;s+=`<text x="${f(c.m+16)}" y="${f(y-4)}" class="b">Junction${act.length>1?' · '+cur.id:''}</text><text x="${f(c.m+16)}" y="${f(y+13)}" class="m">${Fu.a} exon ${c.la.lab} → ${B.novel?'read-derived exon '+c.fb.lab:Fu.b+' exon '+c.fb.lab}</text>`}
   const badge=(x,y,txt,col,sub)=>{const w=16+txt.length*7.4;return `<rect x="${f(x)}" y="${y}" width="${f(w)}" height="24" rx="12" style="fill:var(--${col})"/><text x="${f(x+w/2)}" y="${y+16}" text-anchor="middle" class="bdg">${txt}</text><text x="${f(x+w+8)}" y="${y+16}" class="m">${sub}</text>`};
   s+=badge(mL,12,Fu.a,'a',`5′ partner · ${A.band} · exons 1–${aMax}${Fu.aCut?' (16* ends mid-exon)':''}`);
-  s+=badge(xB(bMin)-8,H-36,B.novel?'unannotated':Fu.b,'b',B.novel?`3′ partner · ${B.band} · read-derived exons r1–r${nB}`:`3′ partner · ${B.band} · exons ${bMin}–${nB}`);
+  s+=badge(Math.max(mL,firstB.x0-8),H-36,B.novel?'unannotated':Fu.b,'b',B.novel?`3′ partner · ${B.band} · read-derived exons r1–r${nB}`:`3′ partner · ${B.band} · exons ${bMin}–${nB}`);
   return s;
 }
 
@@ -829,7 +866,7 @@ function caption(){
   const iso=isoOf(sel);let t,b;
   if(mode==='import'){const r=IMP.rows[impSel];t=`Imported call from ${IMP.name}. ${r.a} (5′, ${STR[r.A.s]||'strand unknown'}) is joined to ${r.b} (3′, ${STR[r.B.s]||'strand unknown'}) at ${r.abp} → ${r.bbp}, supported by ${fmt(r.reads)} reads${r.frame?`; reading frame reported as ${r.frame}`:''}. The caller output alone gives the junction and support; loading the reads and an annotation would fill in the other panels.`;b=''}
   else if(view==='genome'){t=Fu.capG[flipped?1:0]+(flipped||!DS?'':` ${Fu.event}.`);b=A.chr===B.chr?(flipped?'Undo the inversion':'Play the inversion'):(flipped?'Hide the fusion transcript':'Show the fusion transcript')}
-  else if(view==='map'&&mstyle==='metro'){t=`Metro map. Exons are stations and each isoform is a line, as thick as its read count. Every line leaves ${Fu.a} and changes to the 3′ partner at the amber junction. Hops over a station are skipped exons; a bar is a stop codon, after which the line is dotted.${B.novel?' Dashed stations were assembled from the reads because the region has no annotation.':''} Switch to Sashimi for coverage and true exon sizes.`;b='Show the reads'}
+  else if(view==='map'&&mstyle==='metro'){t=`Metro map. Exons are stations and each isoform is a line, as thick as its read count. Every line leaves ${Fu.a} and changes to the 3′ partner at the amber junction. Hops over a station are skipped exons; a bar is a stop codon, after which the line is dotted. ${mscale==='even'?'Stations are evenly spaced.':'Station widths follow exon length and gaps intron length, on a square-root scale with introns shrunk further; exons longer than 3 kb are cut (//). Hover a station for its sizes.'} Each isoform has its own amber junction dot.${B.novel?' Dashed stations were assembled from the reads because the region has no annotation.':''} Switch to Sashimi for coverage and exons at true scale.`;b='Show the reads'}
   else if(view==='map'){t=`Transcript structure. Top: long-read coverage along the fusion transcript, with splice-junction arcs labelled by read count (sashimi plot). Middle: ${B.novel?'reference exons for '+Fu.a+' and exons assembled from the reads for the unannotated 3′ partner (dashed)':'reference exons'}. Bottom: the fusion isoforms in this sample as exon models.`;b='Show the reads'}
   else if(view==='reads'&&raxis!=='tx'){t=`Read alignments on the genome. Each row is one molecule, grouped by isoform; the left panel is ${Fu.a} and the right is ${Fu.b}, each drawn 5′→3′ in its own direction of transcription. Blocks are aligned bases, thin lines are introns spliced out of the read, and the amber lines mark the junction. The tracks on top are ${DS?'the canonical transcript and the collapsed model of all isoforms':'the exons'}${raxis==='genc'?'; introns are shortened so exons stay visible':''}.${A.synth?' Demo coordinates are schematic.':''}`;b='Show the protein'}
   else if(view==='reads'){t=`Read alignments. Each row is one ${DS?'':'cDNA '}molecule, grouped by isoform and sorted by start, so isoforms are observed directly rather than inferred. Thin lines join across skipped exons, dark ticks are mismatches and indels${DS?'':' (about 4% error)'}, and shorter rows are 5′-truncated molecules.${DS&&refm==='collapsed'?' Exons are the collapsed model, so reads using exons outside the canonical transcript are drawn too.':''}`;b='Show the protein'}
@@ -901,7 +938,7 @@ function callsTable(){
 }
 function srcLine(){
   if(mode==='import'){$('#srcl').innerHTML=`Showing <b>${IMP.name}</b> · ${IMP.fmt} format · ${IMP.rows.length} calls`;$('#srcpre').textContent=IMP.text.slice(0,20000);$('#demo').hidden=false}
-  else if(DS){$('#srcl').innerHTML=`Report <b>${esc(DS.name||'embedded')}</b> · ${esc(DS.generator||'')} · ${SAMPLES.length} samples, ${Object.keys(FUS).length} fusion${Object.keys(FUS).length>1?'s':''}`;$('#srcpre').textContent=JSON.stringify({title:DS.title,assay:DS.assay,ref:DS.ref,groups:DS.groups,samples:SAMPLES.map(s=>({id:s.id,grp:s.grp,lib:s.lib,c:s.c})),calls:DS.calls},null,1).slice(0,20000);$('#demo').hidden=false}
+  else if(DS){$('#srcl').innerHTML=`Report ${DS.name?`<b>${esc(DS.name)}</b>`:'built into this page'} · ${esc(DS.generator||'')} · ${SAMPLES.length} samples, ${Object.keys(FUS).length} fusion${Object.keys(FUS).length>1?'s':''}`;$('#srcpre').textContent=JSON.stringify({title:DS.title,assay:DS.assay,ref:DS.ref,groups:DS.groups,samples:SAMPLES.map(s=>({id:s.id,grp:s.grp,lib:s.lib,c:s.c})),calls:DS.calls},null,1).slice(0,20000);$('#demo').hidden=false}
   else{$('#srcl').innerHTML=`Calls parsed from <b>fusion_predictions.tsv</b> · CTAT-LR-Fusion format, simulated, merged across ${SAMPLES.length} samples · STAR-Fusion, JAFFAL and Arriba files also load`;$('#srcpre').textContent=DEMO_TSV;$('#demo').hidden=true}
 }
 function refreshImport(){
@@ -949,6 +986,8 @@ function setView(v){
   for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);
   $('#mst').style.display=v==='map'?'':'none';
   $('#rax').style.display=v==='reads'?'':'none';
+  $('#msc').style.display=v==='map'&&mstyle==='metro'?'':'none';
+  for(const b of document.querySelectorAll('#msc button'))b.setAttribute('aria-pressed',b.dataset.s===mscale);
   for(const b of document.querySelectorAll('#mst button'))b.setAttribute('aria-pressed',b.dataset.m===mstyle);
   draw();caption();
   if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)svg.animate([{opacity:0},{opacity:1}],{duration:200});
@@ -997,11 +1036,33 @@ $('#selF').addEventListener('change',e=>{if(mode==='import'){impSel=+e.target.va
 const pickCall=tr=>{if(!tr)return;if(mode==='import'){impSel=+tr.dataset.c;refreshImport()}else{fid=tr.dataset.c;flipped=false;refresh()}};
 $('#calls').addEventListener('click',e=>pickCall(e.target.closest('tr[data-c]')));
 $('#calls').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickCall(e.target.closest('tr[data-c]'))}});
-$('#mst').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mstyle=b.dataset.m;for(const x of document.querySelectorAll('#mst button'))x.setAttribute('aria-pressed',x===b);draw();caption()});
+$('#mst').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mstyle=b.dataset.m;for(const x of document.querySelectorAll('#mst button'))x.setAttribute('aria-pressed',x===b);$('#msc').style.display=mstyle==='metro'?'':'none';draw();caption()});
+$('#msc').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;mscale=b.dataset.s;for(const x of document.querySelectorAll('#msc button'))x.setAttribute('aria-pressed',x===b);draw();caption();drawPair()});
 $('#cmpV').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cmpV=b.dataset.c;drawPair()}});
 $('#cmpL').addEventListener('change',e=>{cmpL=e.target.value;drawPair()});
 $('#cmpR').addEventListener('change',e=>{cmpR=e.target.value;drawPair()});
 for(const id of ['#cl','#cr'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-iso]');if(b&&isoOf(b.dataset.iso))select(b.dataset.iso)});
+
+// ---------- zoom, pan and full screen for panel A: the figure is drawn again at the new width, so text stays sharp and everything stays clickable
+const scr=fig.parentElement,pA=fig.closest('.panel');
+function setZoom(z,px){
+  z=Math.min(12,Math.max(1,Math.round(z*100)/100));if(z===zoom)return;
+  px??=scr.clientWidth/2;const fx=(scr.scrollLeft+px)/fig.clientWidth;
+  zoom=z;fig.style.width=z>1?z*100+'%':'';scr.classList.toggle('zoomed',z>1);
+  scr.scrollLeft=fx*fig.clientWidth-px;$('#zl').textContent=Math.round(z*100)+'%';draw();
+}
+$('#zm').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const z=b.dataset.z;
+  if(z==='in')setZoom(zoom*1.5);else if(z==='out')setZoom(zoom/1.5);else if(z==='fit')setZoom(1);
+  else if(document.fullscreenElement)document.exitFullscreen();else pA.requestFullscreen?.().catch(()=>{})});
+if(!pA.requestFullscreen)$('#zm [data-z="fs"]').hidden=true;
+document.addEventListener('fullscreenchange',()=>{$('#zm [data-z="fs"]').textContent=document.fullscreenElement===pA?'Exit full screen':'Full screen'});
+scr.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const r=scr.getBoundingClientRect();setZoom(zoom*Math.exp(-e.deltaY*(Math.abs(e.deltaY)<40?.01:.0025)),e.clientX-r.left)},{passive:false});
+let drag=null,dragged=false;
+scr.addEventListener('pointerdown',e=>{dragged=false;if(e.pointerType!=='mouse'||e.button!==0||scr.scrollWidth<=scr.clientWidth+1)return;drag={x:e.clientX,l:scr.scrollLeft,id:e.pointerId}});
+scr.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(!dragged&&Math.abs(dx)<5)return;if(!dragged){dragged=true;scr.setPointerCapture(drag.id);scr.classList.add('panning')}scr.scrollLeft=drag.l-dx});
+const endDrag=()=>{drag=null;scr.classList.remove('panning')};
+scr.addEventListener('pointerup',endDrag);scr.addEventListener('pointercancel',endDrag);
+scr.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault();dragged=false}},true);
 // ---------- reports from junctura-report (real reads) ----------
 const deepEsc=o=>Array.isArray(o)?o.map(deepEsc):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[esc(k),deepEsc(v)])):typeof o==='string'?esc(o):o;
 const HEAD={kick:$('#kick').textContent,asy:$('#asy').textContent,refg:$('#refg').textContent,foot:$('#foot').textContent};
@@ -1041,7 +1102,7 @@ document.addEventListener('keydown',e=>{
 for(const x of document.querySelectorAll('#rax button'))x.setAttribute('aria-pressed',x.dataset.x===raxis);
 const emb=document.getElementById('jdata');
 let embOK=false;
-if(emb){try{view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'map';useDS(JSON.parse(emb.textContent),'embedded report');embOK=true}catch(err){console.error(err)}}
+if(emb){try{view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'map';useDS(JSON.parse(emb.textContent),'');embOK=true}catch(err){console.error(err)}}
 if(!embOK){refresh();setView(location.hash.slice(1)||'map')}
 }
 </script>

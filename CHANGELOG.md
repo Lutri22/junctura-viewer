@@ -21,10 +21,13 @@ First public release.
 - Large and remote BAM or CRAM files: only the partner regions are read, in two streaming passes, with `--threads` for parallel samples.
 - Reads on the genome, at true scale or with introns shortened.
 - A collapsed exon model of all isoforms, next to the canonical transcripts.
+- A metro map to scale: station widths follow exon length and gaps intron length (square-root scale), with exact sizes on hover; the even layout stays one click away.
+- Zoom (buttons, Ctrl + scroll or pinch), drag to pan and full screen for the main figure. The figure is redrawn at the new size, so text stays legible and every element stays clickable.
 - `tools/fetch_sgnex.sh`: a small public test set (SG-NEx K562 and MCF7, BCR::ABL1).
 
 ### Fixed
 
+- The junction marker of the metro map now sits on the junction curve of each isoform.
 - JAFFA output with `GENE1::GENE2` fusion names.
 
 [Unreleased]: https://github.com/Lutri22/junctura-viewer/compare/v0.1.0...HEAD
