@@ -1081,7 +1081,15 @@ function useDS(raw,name){
 function dropDS(){DS=null;({CHR,GENE,FUS,GR,SAMPLES}=DEMO_STATE);CALLS=DEMO;smp=SAMPLES[2];fid='EML4::ALK';sel='A';cmpL='T1';cmpR='R1';document.body.classList.remove('ds');$('#kick').textContent=HEAD.kick;$('#asy').textContent=HEAD.asy;$('#refg').textContent=HEAD.refg;$('#foot').textContent=HEAD.foot}
 $('#refm').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||!DS||!DS.models[b.dataset.r])return;refm=b.dataset.r;applyModel();refresh()});
 $('#rax').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;raxis=b.dataset.x;for(const x of document.querySelectorAll('#rax button'))x.setAttribute('aria-pressed',x===b);draw();caption();drawPair()});
-$('#file').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;const text=await fl.text();e.target.value='';
+// the file is read here, in the browser, and never sent anywhere; look at its first bytes and size before reading it all
+const MAXF=500e6,fsz=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.round(n/1e6)+' MB';
+async function fileProblem(fl){
+  const h=new Uint8Array(await fl.slice(0,4).arrayBuffer()),s=String.fromCharCode(...h);
+  if((h[0]===0x1f&&h[1]===0x8b)||s==='CRAM'||s==='BAM\x01')return `${esc(fl.name)} is a ${s==='CRAM'?'CRAM':h[0]===0x1f?'compressed (BAM or .gz)':'BAM'} file. The viewer opens caller output (TSV or CSV) and reports from the junctura command; to see reads from BAM or CRAM files, run <code>junctura report</code>. Unzip compressed caller output first.`;
+  if(fl.size>MAXF)return `${esc(fl.name)} is ${fsz(fl.size)}, too large for caller output or a report (limit ${fsz(MAXF)}).`;
+  return '';
+}
+$('#file').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;e.target.value='';const bad=await fileProblem(fl);if(bad){$('#srcl').innerHTML=`<span class="err">${bad}</span>`;return}const text=await fl.text();
   if(/^\s*\{/.test(text)){try{useDS(JSON.parse(text),fl.name)}catch(err){$('#srcl').innerHTML=`<span class="err">Could not read ${esc(fl.name)}: ${esc(err.message)}.</span>`}return}
   try{const p=parseCalls(text);if(!p.rows.length)throw new Error('no rows');IMP={name:esc(fl.name),text,fmt:p.fmt,rows:p.rows};mode='import';impSel=0;impSample=IMP.rows[0].sample||IMP.name;refreshImport()}catch(err){$('#srcl').innerHTML=`<span class="err">Could not read ${esc(fl.name)}: expected CTAT-LR-Fusion, STAR-Fusion, JAFFAL or Arriba output.</span>`}});
 $('#demo').addEventListener('click',()=>{if(DS)dropDS();mode='demo';document.body.classList.remove('lite');refresh();setView(view)});

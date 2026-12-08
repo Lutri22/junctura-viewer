@@ -48,11 +48,11 @@ There are two parts, and you may need only the first.
 
 **The viewer** is one HTML file with no dependencies, no build step and nothing to install.
 
-1. Try it at **https://lutri22.github.io/junctura-viewer/**, or download `junctura-viewer.html` from the [latest release](https://github.com/Lutri22/junctura-viewer/releases/latest), or use [`app/index.html`](app/index.html) from a clone of this repository.
+1. Use it at **https://lutri22.github.io/junctura-viewer/**, or download `junctura-viewer.html` from the [latest release](https://github.com/Lutri22/junctura-viewer/releases/latest), or use [`app/index.html`](app/index.html) from a clone of this repository.
 2. Open it in a recent browser (Chrome, Edge, Firefox or Safari).
 3. Explore the simulated demo, or choose **Load caller output or report…** and pick one of the files in [`examples/`](examples/) or your own.
 
-From caller output alone you see the junctions, their support and the call list. Your files are read by the browser on your computer. Nothing is uploaded, and the page loads nothing from other sites.
+From caller output alone you see the junctions, their support and the call list. Your files are read by the browser on your computer, on the website as well as offline: nothing is uploaded, and the page loads nothing from other sites. If your institution does not allow sensitive data in web pages, use the downloaded file offline; it is the same viewer.
 
 **The `junctura` command** builds the full picture from your reads: isoforms, reads, frame, protein and per-sample counts. It runs on Linux and macOS (on Windows, through WSL) with Python 3.10 or later:
 

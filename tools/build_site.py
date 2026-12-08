@@ -29,9 +29,12 @@ def page():
             f'<meta property="og:url" content="{URL}">\n'
             f'<meta property="og:image" content="{URL}social-preview.png">\n'
             '<meta name="twitter:card" content="summary_large_image">\n')
-    foot = (f'<p style="text-align:center;font-size:13px;margin:4px 0 28px">'
-            f'<a href="{REPO}">Source, install and documentation on GitHub</a> · MIT licence · '
-            f'reads and annotation stay on your computer</p>\n')
+    foot = (f'<p style="max-width:760px;margin:4px auto 28px;padding:0 16px;font-size:13px;text-align:center">'
+            'This page runs in your browser: files you open here are read on your computer and never uploaded. '
+            'It opens caller output and reports from the <code>junctura</code> command. For reads, isoforms and '
+            'protein from your BAM files, install the command (<code>pip install junctura-viewer</code>). '
+            f'To work offline, download <a href="{REPO}/releases/latest">junctura-viewer.html</a>. '
+            f'<a href="{REPO}">Source and documentation on GitHub</a> · MIT licence.</p>\n')
     for mark in ("</title>\n", "</footer>\n"):
         if html.count(mark) != 1:
             sys.exit(f"app/index.html: expected one {mark.strip()}")

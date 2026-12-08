@@ -8,6 +8,10 @@ All notable changes to Junctura Viewer are listed here. The format follows [Keep
 
 - A live demo on GitHub Pages: https://lutri22.github.io/junctura-viewer/
 
+### Fixed
+
+- Choosing a BAM, CRAM, compressed or very large file in the viewer gives a clear message instead of reading the whole file into the page.
+
 ## [0.1.0] - 2026-12-08
 
 First public release.
