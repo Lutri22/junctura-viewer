@@ -14,6 +14,8 @@ An interactive viewer for fusion transcripts, built for long-read RNA sequencing
   <a href="https://github.com/Lutri22/junctura-viewer/blob/main/LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-555555"></a>
 </p>
 
+<p align="center"><b><a href="https://lutri22.github.io/junctura-viewer/">Try the demo in your browser</a></b> · nothing to install, nothing is uploaded</p>
+
 ![Junctura Viewer showing an EML4::ALK fusion as a metro map](docs/screenshot.png)
 
 > **Status: early release (0.1).** The viewer opens caller output directly in the browser, and the `junctura` command turns indexed BAM files and a GTF into a report with the real reads. Formats and options may still change; see the [changelog](CHANGELOG.md).
@@ -46,7 +48,7 @@ There are two parts, and you may need only the first.
 
 **The viewer** is one HTML file with no dependencies, no build step and nothing to install.
 
-1. Download `junctura-viewer.html` from the [latest release](https://github.com/Lutri22/junctura-viewer/releases/latest), or use [`app/index.html`](app/index.html) from a clone of this repository.
+1. Try it at **https://lutri22.github.io/junctura-viewer/**, or download `junctura-viewer.html` from the [latest release](https://github.com/Lutri22/junctura-viewer/releases/latest), or use [`app/index.html`](app/index.html) from a clone of this repository.
 2. Open it in a recent browser (Chrome, Edge, Firefox or Safari).
 3. Explore the simulated demo, or choose **Load caller output or report…** and pick one of the files in [`examples/`](examples/) or your own.
 

@@ -4,6 +4,10 @@ All notable changes to Junctura Viewer are listed here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- A live demo on GitHub Pages: https://lutri22.github.io/junctura-viewer/
+
 ## [0.1.0] - 2026-12-08
 
 First public release.
