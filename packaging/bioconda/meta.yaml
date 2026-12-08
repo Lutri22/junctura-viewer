@@ -1,8 +1,8 @@
 {% set name = "junctura-viewer" %}
 {% set version = "0.1.0" %}
 
-# Draft for bioconda-recipes (recipes/junctura-viewer/meta.yaml). Submit after
-# the PyPI release: fill in sha256 from
+# Recipe for bioconda-recipes (recipes/junctura-viewer/meta.yaml). For a new version,
+# change version and sha256:
 #   curl -sL https://pypi.org/packages/source/j/junctura-viewer/junctura_viewer-{{ version }}.tar.gz | sha256sum
 
 package:
@@ -11,7 +11,7 @@ package:
 
 source:
   url: https://pypi.org/packages/source/j/junctura-viewer/junctura_viewer-{{ version }}.tar.gz
-  sha256: FILL_IN_AFTER_PYPI_RELEASE
+  sha256: a1979fa3ea9aea7d6869e911a39c36d4a1416ab14a94bf44f0ddfd4080b51380
 
 build:
   noarch: python
