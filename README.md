@@ -10,7 +10,7 @@ An interactive viewer for fusion transcripts, built for long-read RNA sequencing
 
 <p align="center">
   <a href="https://github.com/Lutri22/junctura-viewer/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/Lutri22/junctura-viewer/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://pypi.org/project/junctura-viewer/"><img alt="PyPI" src="https://img.shields.io/pypi/v/junctura-viewer?color=555555"></a>
+  <a href="https://pypi.org/project/junctura-viewer/"><img alt="PyPI" src="https://img.shields.io/pypi/v/junctura-viewer?label=PyPI&color=555555"></a>
   <a href="https://github.com/Lutri22/junctura-viewer/blob/main/LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-555555"></a>
 </p>
 
