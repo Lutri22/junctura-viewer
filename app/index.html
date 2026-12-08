@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Junctura Viewer · gene fusions</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Junctura"%3E %3Ctitle%3EJunctura%3C/title%3E %3Crect width="48" height="48" rx="11" fill="%231b1f24"/%3E %3Cpath d="M8 15.5H15.5C21.5 15.5 21 24 24 24" fill="none" stroke="%238db4e2" stroke-width="5" stroke-linecap="round"/%3E %3Cpath d="M24 24C27 24 26.5 32.5 32.5 32.5H40" fill="none" stroke="%23f0a693" stroke-width="5" stroke-linecap="round"/%3E %3Ccircle cx="24" cy="24" r="5" fill="%23f2c45a" stroke="%231b1f24" stroke-width="2.5"/%3E %3C/svg%3E">
+<style>
+/* Junctura Viewer: a single-file gene fusion viewer. MIT licence. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111418);--ink:light-dark(#1b1f24,#e4e7eb);--mut:light-dark(#5d646e,#9aa1ab);--line:light-dark(#dadde2,#2e343c);--soft:light-dark(#f4f5f7,#1a1e24);--a:light-dark(#8db4e2,#8fb3e6);--b:light-dark(#f0a693,#f0a491);--j:light-dark(#f2c45a,#f3c95e);--at:light-dark(#2c5f9e,#a9c6ee);--bt:light-dark(#b0472d,#f4b6a6);--ok:light-dark(#2d7a4c,#6cc08e);--sans:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);overflow-x:clip}
+.mono{font-family:var(--mono);font-size:13px}
+.top{max-width:1440px;margin:0 auto;padding:18px max(2vw,14px) 14px;border-bottom:1px solid var(--line)}
+.tl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between}
+.kick{margin:0;color:var(--mut);font-size:13px}
+h1{margin:2px 0 0;font-size:26px;font-weight:650;letter-spacing:-.01em;line-height:1.2}
+h1 .v{font-weight:400;color:var(--mut);font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.chips li{border:1px solid var(--line);border-radius:4px;padding:2px 8px;font-size:13px}
+.chips .ok{border-color:var(--ok);color:var(--ok)}
+.chips .warn{border-color:var(--j);background:color-mix(in srgb,var(--j) 14%,var(--bg))}
+.chips .nov{border-color:var(--bt);color:var(--bt)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 26px;margin:12px 0 0;align-items:center}
+.meta div{display:flex;gap:8px;align-items:center}
+.meta dt{color:var(--mut);font-size:13px}
+.meta dd{margin:0}
+select{font:500 14px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--mut);border-radius:4px;padding:4px 6px;min-height:34px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;max-width:1440px;margin:0 auto;padding:16px max(2vw,14px)}
+.col{display:flex;flex-direction:column;gap:16px}
+.panel{border:1px solid var(--line);border-radius:6px;padding:12px 16px 14px}
+h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:650}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hrow h2{margin:0}
+.pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:4px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;flex-shrink:0}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:-4px 0 8px}
+.ph .left{display:flex;align-items:center;gap:8px}
+.tabs{display:flex;flex-wrap:wrap}
+.tabs button{font:500 14px var(--sans);color:var(--mut);background:none;border:0;border-bottom:2px solid transparent;padding:8px 10px;min-height:40px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:650}
+button:focus-visible,select:focus-visible{outline:2px solid var(--j);outline-offset:2px}
+.exp{display:flex;gap:4px;align-items:center}
+.exp span{font-size:12px;color:var(--mut);margin-right:2px}
+.lnk{font:500 13px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 9px;min-height:30px;cursor:pointer}
+.lnk:hover{background:var(--soft)}
+.scroll{overflow-x:auto}
+.fig{position:relative;height:440px;min-width:680px}
+.fig.sm{height:220px;min-width:560px}
+.fig.xs{height:140px;min-width:0}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.hint{display:none;font-size:12px;color:var(--mut);margin:0 0 6px}
+.cap{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.cap p{margin:0;max-width:85ch}
+.btn{flex-shrink:0;font:600 13px var(--sans);min-height:36px;padding:0 14px;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;white-space:nowrap}
+.btn:hover{opacity:.88}
+.note{font-size:12.5px;color:var(--mut);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;vertical-align:top;padding:5px 0;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--mut);width:40%;padding-right:10px}
+tr:last-child th,tr:last-child td{border-bottom:0}
+.cmp th,.cmp td{padding:6px 10px 6px 0;width:auto;vertical-align:middle;white-space:nowrap}
+.cmp thead th{font-size:12.5px}
+.cmp tbody tr{cursor:pointer}
+.cmp tbody tr:hover{background:var(--soft)}
+.cmp tr.cur{background:var(--soft);box-shadow:inset 3px 0 0 var(--ink)}
+.cmp tr.cur td:first-child{padding-left:8px}
+.cmp tr.dis{cursor:default;color:var(--mut)}
+.cmp tr.dis:hover{background:none}
+.mixb{display:flex;width:120px;height:10px;border-radius:2px;overflow:hidden;background:var(--line)}
+.mixb i{display:block;height:100%;background:var(--ink)}
+.iso{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:3px 10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.iso:hover{border-color:var(--mut)}
+.iso[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
+.tag{display:grid;place-items:center;min-width:22px;height:22px;padding:0 3px;border-radius:4px;background:var(--ink);color:var(--bg);font-weight:700;font-size:12px;grid-row:span 3;align-self:start}
+.iso .bar,.iso .fr{grid-column:2/4}
+.iso .d{color:var(--mut);font-size:12.5px}
+.bar{display:block;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fr{font-size:12.5px}
+.no{color:var(--bt);font-weight:600}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.checks li:last-child{border-bottom:0}
+.st{font-size:11.5px;font-weight:650;text-align:center;border-radius:3px;padding:1px 0;align-self:start;margin-top:1px}
+.st.p{color:var(--ok);border:1px solid var(--ok)}
+.st.i{color:var(--mut);border:1px solid var(--line)}
+dl.kv{display:grid;grid-template-columns:auto auto;gap:3px 14px;margin:8px 0 0;font-size:13px}
+dl.kv dt{color:var(--mut)}
+dl.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+h3{font-size:13px;font-weight:600;margin:12px 0 2px}
+p{margin:0 0 8px}
+.seq{display:flex;gap:4px;padding:6px 0 2px;min-width:max-content;font-family:var(--mono)}
+.sl,.cd{display:grid;grid-template-rows:20px 20px 16px;align-items:center;justify-items:center;padding:3px 4px;border-radius:4px;position:relative}
+.sl{justify-items:end;color:var(--mut);font:12px var(--sans);padding-right:8px}
+.cd .nt{font-size:14px;letter-spacing:.04em}
+.cd .aa{font-size:14px;font-weight:700}
+.cd .rn{font-size:11px;color:var(--mut)}
+.ga{color:var(--at)}.gb{color:var(--bt)}
+svg text[style*="var(--a)"]{fill:var(--at)!important}
+svg text[style*="var(--b)"]{fill:var(--bt)!important}
+.cd.ea{background:color-mix(in srgb,var(--a) 9%,var(--bg))}
+.cd.eb{background:color-mix(in srgb,var(--b) 9%,var(--bg))}
+.cd.fs{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--b) 12%,var(--bg)) 0 4px,var(--bg) 4px 8px)}
+.cd.fs .aa{color:var(--mut)}
+.cd.jl::before{content:"";position:absolute;left:-3px;top:-4px;bottom:-4px;border-left:2px solid var(--j)}
+.jm{display:inline-block;width:2px;height:15px;background:var(--j);vertical-align:-2px;margin:0 1px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+footer{max-width:1440px;margin:0 auto;padding:4px max(2vw,14px) 28px;color:var(--mut);font-size:12.5px}
+svg text{font:12px var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+svg .b{font-weight:650}
+svg .m{fill:var(--mut)}
+svg .tn{font-variant-numeric:tabular-nums}
+svg .in{fill:#1b1f24;stroke:none;font-weight:650}
+svg .ik{fill:var(--ink);stroke:none;font-weight:600}
+.grid{stroke:var(--line);stroke-width:1}
+.ax{stroke:var(--mut);stroke-width:1}
+.intr{stroke:var(--mut);stroke-width:1.2}
+.jl{stroke:var(--j);stroke-width:2;stroke-dasharray:5 3}
+.lk{stroke:var(--mut);stroke-width:1}
+.mm{fill:var(--ink);opacity:.5}
+.arcp{fill:none;stroke:var(--ink)}
+.svc{opacity:.35;transition:opacity .2s}
+.svc.on{opacity:1}
+.hitr{fill:transparent;cursor:pointer}
+.svc.on .hitr{fill:var(--soft)}
+.grp{opacity:.3;transition:opacity .2s;cursor:pointer}
+.grp.on{opacity:1}
+.dot{cursor:pointer}
+.pb{fill:var(--soft);stroke:var(--line);stroke-width:1}
+.lost{fill:var(--bg);opacity:.65}
+.glow{fill:var(--b);opacity:0}
+.on .glow{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.ph2{opacity:0;transition:opacity .4s}
+.on .ph2{opacity:1}
+.pc{fill:#fff}
+svg .pt{fill:var(--bt);stroke:none;font-weight:700;font-size:11px}
+.chev{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.seg,.mv{transition:transform 1.4s cubic-bezier(.6,0,.3,1)}
+.flipped .seg{transform:scaleX(-1)}
+.flipped .mv{transform:translateX(var(--d))}
+.after{opacity:0;transition:opacity .5s .9s}
+.flipped .after{opacity:1}
+.arc{fill:none;stroke:var(--ink);stroke-width:1.5}
+.tail{stroke:var(--line);stroke-width:6;stroke-linecap:round}
+.tk{fill:var(--bg);stroke:var(--mut);stroke-width:1.5}
+.ln{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dash{fill:none;stroke-dasharray:1 8;stroke-linecap:round}
+.hit{fill:none;stroke:transparent;stroke-width:22;cursor:pointer;pointer-events:stroke}
+.stn{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}
+.stn.nv{stroke-dasharray:3 2}
+.jx{fill:var(--j);stroke:var(--ink);stroke-width:2.5}
+.stopm{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+svg .bdg{fill:#1b1f24;stroke:none;font-weight:700}
+.segc{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.segc button{font:500 13px var(--sans);color:var(--mut);background:var(--bg);border:0;padding:0 10px;min-height:30px;cursor:pointer}
+.segc button+button{border-left:1px solid var(--line)}
+.segc button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.src{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)}
+.src label.lnk{display:inline-flex;align-items:center}
+.calls .d{color:var(--mut);font-size:12px}
+.wide{max-width:1440px;margin:0 auto;padding:0 max(2vw,14px) 16px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pair h3{margin:0}
+.fig.md{height:400px;min-width:560px}
+.dtab td,.dtab th{white-space:nowrap}
+.up{color:var(--ok)}.down{color:var(--bt)}
+@media(max-width:1000px){.pair{grid-template-columns:minmax(0,1fr)}}
+.src details{flex-basis:100%}
+.src summary{cursor:pointer;width:max-content}
+.src pre{font:12px/1.5 var(--mono);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:8px 10px;overflow:auto;max-height:220px;margin:6px 0 0}
+.err{color:var(--bt)}
+.calls td{white-space:normal}
+.calls .mono{font-size:11.5px}
+.callwrap{max-height:340px;overflow:auto}
+.lite .dt,.lite .tabs,.lite #mst{display:none!important}
+@media(max-width:1060px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.hint{display:block}.cap{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="tl">
+    <div>
+      <p class="kick">Junctura Viewer · pilot with simulated demo data</p>
+      <h1 id="title"></h1>
+    </div>
+    <ul class="chips" id="chips"></ul>
+  </div>
+  <dl class="meta">
+    <div><dt><label for="selS">Sample</label></dt><dd><select id="selS"></select></dd></div>
+    <div><dt><label for="selF">Fusion</label></dt><dd><select id="selF"></select></dd></div>
+    <div><dt>Assay</dt><dd>Nanopore full-length cDNA</dd></div>
+    <div><dt>Reference</dt><dd>GRCh37</dd></div>
+    <div><dt>Junction</dt><dd class="mono" id="junc"></dd></div>
+  </dl>
+  <div class="src"><span id="srcl"></span><label class="lnk" for="file">Load caller output…</label><input type="file" id="file" accept=".tsv,.txt,.csv,.tab" hidden><button class="lnk" id="demo" type="button" hidden>Back to the demo</button>
+    <details><summary>Show the source file</summary><pre id="srcpre"></pre></details></div>
+</header>
+<main>
+  <div class="col">
+    <section class="panel" aria-label="Fusion figure">
+      <div class="ph"><div class="left"><span class="pl">A</span><nav class="tabs" role="tablist" aria-label="Views">
+        <button role="tab" data-v="genome">Genome</button>
+        <button role="tab" data-v="map">Transcripts</button>
+        <button role="tab" data-v="reads">Reads</button>
+        <button role="tab" data-v="protein">Protein</button>
+      </nav></div><div class="tools"><div class="segc" id="mst" role="group" aria-label="Transcript style"><button type="button" data-m="metro">Metro map</button><button type="button" data-m="sashimi">Sashimi</button></div><div class="exp" data-t="fig"><span>Export</span><button class="lnk" data-k="svg" type="button">SVG</button><button class="lnk" data-k="png" type="button">PNG</button><button class="lnk" data-k="copy" type="button">Copy PNG</button></div></div></div>
+      <p class="hint">Scroll sideways to see the whole figure.</p>
+      <div class="scroll"><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Fusion figure"></svg></div></div>
+      <div class="legend" id="legend"></div>
+      <div class="cap"><p id="cap"></p><button class="btn" id="act" type="button"></button></div>
+    </section>
+    <section class="panel dt">
+      <h2><span class="pl">B</span>Junction sequence and translation · isoform <span id="jiso"></span></h2>
+      <div class="scroll"><div class="seq" id="seq"></div></div>
+      <p class="note" id="seqcap"></p>
+    </section>
+    <section class="panel dt">
+      <div class="hrow"><h2><span class="pl">C</span>Exon-level expression of both partners</h2><div class="exp" data-t="fx"><span>Export</span><button class="lnk" data-k="svg" type="button">SVG</button><button class="lnk" data-k="png" type="button">PNG</button></div></div>
+      <div class="scroll"><div class="fig sm" id="fx"><svg role="img" aria-label="Reads per exon for both partners"></svg></div></div>
+      <p class="note" id="fxcap"></p>
+    </section>
+    <section class="panel dt">
+      <div class="hrow"><h2><span class="pl">D</span>Across samples</h2><div class="exp" data-t="fc"><span>Export</span><button class="lnk" data-k="svg" type="button">SVG</button><button class="lnk" data-k="png" type="button">PNG</button></div></div>
+      <div class="scroll"><div class="fig sm" id="fc"><svg role="img" aria-label="Fusion reads per million by group"></svg></div></div>
+      <p class="note" id="fccap"></p>
+      <div class="scroll"><table class="cmp" id="cmp"></table></div>
+      <p class="note">Click a sample to open it. Exports use a white background; PNG is at three times screen resolution.</p>
+    </section>
+  </div>
+  <aside class="col">
+    <section class="panel">
+      <h2 id="callh">Fusion calls</h2>
+      <div class="callwrap"><table class="cmp calls" id="calls"></table></div>
+    </section>
+    <section class="panel">
+      <h2>Summary</h2>
+      <table id="sum"></table>
+      <button class="lnk" id="cptsv" type="button" style="margin-top:8px">Copy summary as TSV</button>
+    </section>
+    <section class="panel dt">
+      <h2>Isoforms in this sample</h2>
+      <div id="isos"></div>
+    </section>
+    <section class="panel dt">
+      <h2>Evidence and artefact filters</h2>
+      <ul class="checks" id="checks"></ul>
+    </section>
+    <section class="panel dt">
+      <h2>Read QC</h2>
+      <h3>Junction position across reads</h3>
+      <div class="fig xs" id="fq1"><svg role="img" aria-label="Breakpoint offset histogram"></svg></div>
+      <h3>Length of fusion reads</h3>
+      <div class="fig xs" id="fq2"><svg role="img" aria-label="Read length histogram"></svg></div>
+      <dl class="kv" id="qc"></dl>
+    </section>
+    <section class="panel dt">
+      <h2>Clinical and functional context</h2>
+      <div id="clin"></div>
+      <p class="note">Illustrative annotation for a software pilot. Not for clinical use.</p>
+    </section>
+  </aside>
+</main>
+<div class="wide dt">
+  <section class="panel">
+    <div class="hrow"><h2><span class="pl">E</span>Side by side</h2>
+      <div class="tools"><label for="cmpL" class="kick">Left</label><select id="cmpL"></select><label for="cmpR" class="kick">Right</label><select id="cmpR"></select>
+      <div class="segc" id="cmpV" role="group" aria-label="Side-by-side view"><button type="button" data-c="metro">Metro map</button><button type="button" data-c="sashimi">Sashimi</button><button type="button" data-c="reads">Reads</button></div></div></div>
+    <div class="pair">
+      <div><div class="hrow"><h3 id="cLh"></h3><div class="exp" data-t="cl"><button class="lnk" data-k="svg" type="button">SVG</button><button class="lnk" data-k="png" type="button">PNG</button></div></div><div class="scroll"><div class="fig md" id="cl"><svg role="img" aria-label="Left sample"></svg></div></div></div>
+      <div><div class="hrow"><h3 id="cRh"></h3><div class="exp" data-t="cr"><button class="lnk" data-k="svg" type="button">SVG</button><button class="lnk" data-k="png" type="button">PNG</button></div></div><div class="scroll"><div class="fig md" id="cr"><svg role="img" aria-label="Right sample"></svg></div></div></div>
+    </div>
+    <h3>Differences</h3>
+    <div class="scroll"><table class="cmp dtab" id="cdiff"></table></div>
+    <p class="note">Line thickness is scaled within each sample; compare abundance with the table. Clicking an isoform selects it on both sides.</p>
+  </section>
+</div>
+<footer>All samples, reads and coordinates on this page are simulated for the pilot. Exon lengths are schematic and junction sequences are illustrative. Domain positions are approximate, from UniProt Q9HC35 (EML4), Q9UM73 (ALK) and P33176 (KIF5B).</footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const f=n=>Math.round(n*10)/10;
+const fmt=n=>n.toLocaleString('en');
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((p,q)=>p-q);return s[s.length>>1]};
+const step=m=>{if(m<=0)return 1;const r=m/4,p=10**Math.floor(Math.log10(r)),q=r/p;return Math.max(1,(q<=1?1:q<=2?2:q<=5?5:10)*p)};
+const mix=(g,p)=>`color-mix(in srgb,var(--${g}) ${p}%,var(--bg))`;
+const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const DC={j:['var(--j)','ik'],a:['var(--a)','in'],a30:[mix('a',30),'ik'],b:['var(--b)','in'],b28:[mix('b',28),'ik'],b60:[mix('b',60),'ik'],ink:['var(--ink)','in']};
+const CHR={'2':[243.2,93.3],'6':[171.1,59.8],'10':[135.5,40.2]};
+const STR={'+':'plus strand','-':'minus strand'};
+
+// ---------- reference data (schematic exon lengths, nt) ----------
+const GENE={
+  EML4:{nm:'EML4',chr:'2',band:'2p21',pos:42.5,strand:'+',tx:'NM_019063',len:981,
+    ex:[120,102,117,96,135,87,126,108,99,150,114,107,128,96,141,120,105,132,99,111,126,90,300],
+    dom:[[14,64,'Coiled coil','j'],[216,297,'HELP','a'],[297,981,'WD40 repeats','a30']]},
+  ALK:{nm:'ALK',chr:'2',band:'2p23',pos:29.4,strand:'-',tx:'NM_004304',len:1620,
+    ex:[210,180,150,170,140,160,130,150,120,140,130,160,150,140,130,150,120,170,140,132,168,150,135,120,162,141,156,177,348],
+    dom:[[264,428,'MAM','b28'],[453,472,'LDLa','b60'],[478,637,'MAM','b28'],[1039,1060,'TM','ink'],[1116,1392,'Tyrosine kinase','b']]},
+  KIF5B:{nm:'KIF5B',chr:'10',band:'10p11.22',pos:32.3,strand:'-',tx:'NM_004521',len:963,
+    ex:[180,96,120,105,132,111,99,141,126,90,117,108,138,102,123,129,114,96,147,105,120,111,135,99,126,420],
+    dom:[[8,325,'Kinesin motor','a'],[406,928,'Coiled coil','j']]},
+  NOVEL:{nm:'6q22.31',chr:'6',band:'6q22.31',pos:121.5,strand:'+',novel:true,ex:[60,140,520]}
+};
+const FUS={
+  'EML4::ALK':{a:'EML4',b:'ALK',title:'EML4::ALK',variant:'variant 1 (E13;A20)',
+    junction:'chr2:42,522,656 (+) → chr2:29,446,394 (−)',jtype:'annotated exon boundary on both sides',
+    event:'inv(2)(p21p23), ≈13.1 Mb',evShort:'paracentric inversion · inv(2)(p21p23)',brk:['break in EML4 intron 13','break in ALK intron 19'],dist:'≈13.1 Mb',
+    align:{aRes:496,bFrom:1058},mech:true,
+    chips:[['ok','In frame'],['ok','Kinase domain retained'],['','Known recurrent driver']],
+    iso:[
+      {id:'A',name:'E13;A20',desc:'EML4 1–13 → ALK 20–29',a:rng(1,13),b:rng(20,29),frame:'in',aRes:496,bFrom:1058,aa:1059,note:'kinase retained'},
+      {id:'B',name:'E13;A20 Δex9',desc:'as A, EML4 exon 9 skipped',a:[...rng(1,8),...rng(10,13)],b:rng(20,29),frame:'in',aRes:496,bFrom:1058,skipRes:[298,330],aa:1026,note:'kinase retained'},
+      {id:'C',name:'E12;A20',desc:'EML4 1–12 → ALK 20–29',a:rng(1,12),b:rng(20,29),frame:'fs',aRes:453,tail:24,aa:477,note:'no kinase'}],
+    seq:{A:{a:'GACAGCCCTAAGATCGAAGGAATTAACCAG',b:'GTGTACCGGAGGAAGCACCAGGAGCTGCAG',aFirst:487,bFirst:1058},C:{a:'GCTGTGGAACTGAAGAGAACCTTCCCAGAGG',b:'GTGTACCGGAGGAAGCACCAGGAGCTGCAG',aFirst:444}},
+    seqcap:{A:'EML4 exon 13 ends on a codon boundary (phase 0), so ALK exon 20 is read in its own frame from V1058 (VYRRKHQELQ…), the start of the region that carries the kinase domain. Sequence is illustrative.',
+      B:'Isoform B has the same junction as A. It skips EML4 exon 9 (99 nt, a multiple of 3) upstream, so the frame is unchanged. Sequence is illustrative.',
+      C:'EML4 exon 12 ends one base into a codon (phase 1). The junction codon takes its last two bases from ALK, so ALK is read one base out of frame (hatched) and meets a stop codon after 24 codons: the protein ends at residue 477 with no kinase. Sequence is illustrative.'},
+    capG:['Genomic context. ALK (2p23, minus strand) and EML4 (2p21, plus strand) lie about 13 Mb apart in opposite orientation. One break in each gene and inversion of the segment between them creates the fusion.',
+      'Derivative chromosome. After the inversion, EML4 exons 1–13 lie upstream of ALK exons 20–29 in the same orientation, forming EML4::ALK under the EML4 promoter. The intronic genomic breakpoints are spliced out, so the RNA junction joins exon 13 to exon 20.'],
+    checks:[['p','Junction falls on annotated exon boundaries in both genes'],['p','No microhomology at the junction, so reverse-transcriptase template switching is unlikely'],['p','Not a read-through: partners are 13 Mb apart on opposite strands'],['i','Genomic breakpoints are intronic and not resolved by RNA; confirm with DNA if needed']],
+    clin:'<p>EML4::ALK is a recurrent driver in about 3–5% of non-small-cell lung cancers, mostly adenocarcinomas. Variant 1 (E13;A20) is its most common form.</p><p>ALK tyrosine kinase inhibitors approved for ALK-positive NSCLC: crizotinib, ceritinib, alectinib, brigatinib and lorlatinib.</p>'},
+  'KIF5B::6q22':{a:'KIF5B',b:'NOVEL',title:'KIF5B::(6q22.31)',variant:'novel, unannotated 3′ partner',
+    junction:'chr10:32,311,804 (−) → chr6:121,482,377 (+)',jtype:'inside KIF5B exon 16 (38 nt in) → unannotated sequence',
+    event:'t(6;10)(q22.31;p11.22) or insertion; not resolved by RNA',brk:['junction 38 nt into KIF5B exon 16','intergenic 6q22.31'],
+    aCut:{16:38},align:null,mech:false,
+    chips:[['nov','Novel'],['','Unannotated 3′ partner'],['','Junction inside an exon']],
+    iso:[
+      {id:'N1',name:'K16*;r1–r3',desc:'KIF5B 1–16* → r1–r3',a:rng(1,16),b:[1,2,3],frame:'novel',aRes:588,tail:31,aa:619,note:'truncated KIF5B'},
+      {id:'N2',name:'K16*;r1,r3',desc:'as N1, r2 skipped',a:rng(1,16),b:[1,3],frame:'novel',aRes:588,tail:26,aa:614,note:'truncated KIF5B'}],
+    seq:{N1:{a:'AAGGAAGAGCTGGAAAATCGCCTGCAGCAG',b:'GCAAGTCTGCCTCAGGGACCATGGAGAAAC',aFirst:579}},
+    seqcap:{N1:'The junction lies 38 nt inside KIF5B exon 16, not at an annotated boundary, so it was found from the reads rather than from annotation. KIF5B is read in frame into unannotated sequence that encodes 31 (N1) or 26 (N2) novel residues before a stop codon. Both isoforms share this junction. Sequence is illustrative.'},
+    capG:['Genomic context. The 5′ part of KIF5B (10p11.22, minus strand) is joined to a region of 6q22.31 with no annotated gene. Because the partners are on different chromosomes, this needs a translocation or an insertion; RNA alone cannot tell which.',
+      'Fusion transcript, drawn 5′→3′. KIF5B exons 1–15 and the first 38 nt of exon 16 are spliced to three exons assembled from the reads (r1–r3), which end in a polyadenylated 3′ end.'],
+    checks:[['i','Junction is 38 nt inside KIF5B exon 16: not an annotated boundary, found from reads'],['p','Read-derived exons r1–r3 use canonical GT–AG splice sites'],['p','No microhomology at the junction'],['p','Inter-chromosomal, so it cannot be a read-through'],['i','3′ region has no annotation; the open reading frame is predicted from reads']],
+    clin:'<p>Not found in fusion databases (illustrative check: Mitelman, COSMIC, ChimerDB). The 3′ partner maps to an intergenic region on 6q22.31 with no annotated gene.</p><p>The predicted protein keeps the KIF5B motor domain and part of the coiled coil, then adds 26–31 novel residues and stops, losing the cargo-binding tail. Functional significance is unknown.</p><p>Suggested validation: RT-PCR across the junction and DNA breakpoint mapping.</p>'}
+};
+FUS['EML4::ALK'].seq.B=FUS['EML4::ALK'].seq.A;
+FUS['KIF5B::6q22'].seq.N2=FUS['KIF5B::6q22'].seq.N1;
+FUS['KIF5B::6q22'].seqcap.N2=FUS['KIF5B::6q22'].seqcap.N1;
+const GR=[['Control','adjacent normal'],['Tumour','untreated'],['Treated','on ALK inhibitor']];
+const SAMPLES=[
+  {id:'N1',grp:'Control',lib:1.9,wt:{EML4:220,ALK:1,KIF5B:160},c:{}},
+  {id:'N2',grp:'Control',lib:2.2,wt:{EML4:241,ALK:0,KIF5B:171},c:{}},
+  {id:'T1',grp:'Tumour',lib:2.0,wt:{EML4:204,ALK:3,KIF5B:152},c:{'EML4::ALK':{A:112,B:37,C:9}}},
+  {id:'T2',grp:'Tumour',lib:1.7,wt:{EML4:188,ALK:2,KIF5B:140},c:{'EML4::ALK':{A:58,B:15,C:5},'KIF5B::6q22':{N1:21,N2:6}}},
+  {id:'T3',grp:'Tumour',lib:2.4,wt:{EML4:230,ALK:1,KIF5B:166},c:{'EML4::ALK':{A:19,B:4,C:1}}},
+  {id:'R1',grp:'Treated',lib:2.1,wt:{EML4:215,ALK:1,KIF5B:158},c:{'EML4::ALK':{A:9,B:2,C:1}}},
+  {id:'R2',grp:'Treated',lib:1.8,wt:{EML4:199,ALK:0,KIF5B:149},c:{'EML4::ALK':{A:3,B:1,C:0}}}];
+const VIEWS=['genome','map','reads','protein'];
+const FR={in:'in frame',fs:'frameshift',novel:'novel ORF'};
+
+// ---------- state ----------
+let smp=SAMPLES[2],fid='EML4::ALK',Fu,A,B,ISO,ex,J,L,aMax,bMin,reads,F,hist,exact,covA,covB,covT;
+let view='map',sel='A',flipped=false,on=false,sd=1;
+let mstyle='metro',mode='demo',IMP=null,impSel=0,impSample='',cmpL='T1',cmpR='R1',cmpV='metro',uid='m';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function splitCSV(l){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
+// reads CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL and Arriba outputs
+function parseCalls(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('##'));
+  if(lines.length<2)throw new Error('no rows');
+  const tab=lines[0].includes('\t'),sp=l=>tab?l.split('\t'):splitCSV(l);
+  const h=sp(lines[0]).map(x=>x.replace(/^#/,'').trim().toLowerCase()),ix=n=>h.indexOf(n),v=(r,n)=>ix(n)>=0?(r[ix(n)]??''):'';
+  const bp=t=>{const m=String(t||'').match(/^(chr[^:]+|[0-9XYMT]+):(\d+)(?::([+-]))?/);return m?{c:m[1].startsWith('chr')?m[1]:'chr'+m[1],p:+m[2],s:m[3]||'.'}:{c:'?',p:0,s:'.'}};
+  const gn=t=>String(t||'').split('^')[0];
+  let fmtN,rows=lines.slice(1).map(sp).filter(r=>r.length>2);
+  if(ix('fusionname')>=0){fmtN=ix('num_lr')>=0?'CTAT-LR-Fusion':'STAR-Fusion';
+    rows=rows.map(r=>{const g=v(r,'fusionname').split('--');return {name:v(r,'fusionname'),a:gn(v(r,'leftgene')||g[0]),b:gn(v(r,'rightgene')||g[1]),A:bp(v(r,'leftbreakpoint')),B:bp(v(r,'rightbreakpoint')),reads:ix('num_lr')>=0?+v(r,'num_lr'):(+v(r,'junctionreadcount')||0)+(+v(r,'spanningfragcount')||0),frame:v(r,'prot_fusion_type'),type:v(r,'splicetype'),sample:v(r,'sample')}})}
+  else if(ix('fusion genes')>=0){fmtN='JAFFA / JAFFAL';
+    rows=rows.map(r=>{const g=v(r,'fusion genes').split(':');return {name:v(r,'fusion genes'),a:g[0],b:g[1],A:{c:v(r,'chrom1'),p:+v(r,'base1'),s:v(r,'strand1')||'.'},B:{c:v(r,'chrom2'),p:+v(r,'base2'),s:v(r,'strand2')||'.'},reads:(+v(r,'spanning reads')||0)+(+v(r,'spanning pairs')||0),frame:ix('inframe')>=0?(/true/i.test(v(r,'inframe'))?'in frame':'not in frame'):'',type:v(r,'classification'),sample:v(r,'sample')}})}
+  else if(ix('gene1')>=0&&ix('breakpoint1')>=0){fmtN='Arriba';
+    const st=(r,k)=>{const t=v(r,k);return t.includes('/')?t.split('/')[1]:t||'.'};
+    rows=rows.map(r=>{const A=bp(v(r,'breakpoint1')),B=bp(v(r,'breakpoint2'));A.s=st(r,'strand1(gene/fusion)');B.s=st(r,'strand2(gene/fusion)');return {name:v(r,'gene1')+'--'+v(r,'gene2'),a:v(r,'gene1'),b:v(r,'gene2'),A,B,reads:(+v(r,'split_reads1')||0)+(+v(r,'split_reads2')||0)+(+v(r,'discordant_mates')||0),frame:v(r,'reading_frame'),type:[v(r,'type'),v(r,'confidence')?v(r,'confidence')+' confidence':''].filter(Boolean).join(' · '),sample:''}})}
+  else throw new Error('unrecognised header');
+  rows.forEach(r=>{for(const k of ['name','a','b','frame','type','sample'])r[k]=esc(r[k]);r.A.c=esc(r.A.c);r.B.c=esc(r.B.c);if(!'+-'.includes(r.A.s))r.A.s='.';if(!'+-'.includes(r.B.s))r.B.s='.';r.abp=`${r.A.c}:${fmt(r.A.p)} (${r.A.s})`;r.bbp=`${r.B.c}:${fmt(r.B.p)} (${r.B.s})`});
+  rows.sort((p,q)=>q.reads-p.reads);
+  return {fmt:fmtN,rows};
+}
+// simulated caller output: one row per distinct junction; isoforms sharing a junction share a row
+const NAMEMAP={'EML4--ALK':'EML4::ALK','KIF5B--intergenic_6q22.31':'KIF5B::6q22'};
+const JX={'EML4::ALK':[['EML4--ALK','EML4','chr2:42522656:+','ALK','chr2:29446394:-','ONLY_REF_SPLICE',['A','B']],['EML4--ALK','EML4','chr2:42507969:+','ALK','chr2:29446394:-','ONLY_REF_SPLICE',['C']]],'KIF5B::6q22':[['KIF5B--intergenic_6q22.31','KIF5B','chr10:32311804:-','intergenic_6q22.31','chr6:121482377:+','INCL_NON_REF_SPLICE',['N1','N2']]]};
+const DEMO_TSV=['#FusionName\tnum_LR\tLeftGene\tLeftBreakpoint\tRightGene\tRightBreakpoint\tSpliceType\tLR_FFPM\tsample'].concat(SAMPLES.flatMap(s=>Object.entries(s.c).flatMap(([k,c])=>JX[k].map(([nm,lg,lb,rg,rb,st,ids])=>{const n=ids.reduce((t,i)=>t+(c[i]||0),0);return n?[nm,n,lg,lb,rg,rb,st,(n/s.lib).toFixed(2),s.id].join('\t'):null}).filter(Boolean)))).join('\n');
+const DEMO=parseCalls(DEMO_TSV).rows;
+const R=()=>(sd=sd*16807%2147483647)/2147483647;
+const isoOf=id=>ISO.find(i=>i.id===id);
+const total=(s,id=fid)=>Object.values(s.c[id]||{}).reduce((a,b)=>a+b,0);
+
+function load(){
+  Fu=FUS[fid];A=GENE[Fu.a];B=GENE[Fu.b];
+  const cnt=smp.c[fid]||{};
+  ISO=Fu.iso.map(i=>({...i,n:cnt[i.id]||0}));
+  aMax=Math.max(...ISO.flatMap(i=>i.a));bMin=Math.min(...ISO.flatMap(i=>i.b));
+  ex=[];let c=0;
+  for(let n=1;n<=aMax;n++){const cut=Fu.aCut?.[n];ex.push({g:'a',n,lab:n+(cut?'*':''),s:c,e:c+=cut||A.ex[n-1]})}
+  J=c;
+  for(let n=bMin;n<=B.ex.length;n++)ex.push({g:'b',n,lab:(B.novel?'r':'')+n,s:c,e:c+=B.ex[n-1]});
+  L=c;
+  for(const iso of ISO){
+    iso.path=ex.filter(x=>(x.g==='a'?iso.a:iso.b).includes(x.n));
+    const parts=[];for(const x of iso.path){const p=parts[parts.length-1];if(p&&p[1]===x.s&&p[2]===x.g)p[1]=x.e;else parts.push([x.s,x.e,x.g])}
+    iso.parts=parts;iso.ja=parts.filter(p=>p[2]==='a').length-1;
+  }
+  sd=[...(smp.id+fid)].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%2147483646,7)+1;
+  reads=[];
+  for(const iso of ISO){
+    const g=[];
+    for(let k=0;k<iso.n;k++){
+      const s=R()<.6?Math.floor(R()*30):Math.floor(R()*R()*J*1.15),e=L-Math.floor(R()*80);
+      const off=R()<.9?0:(R()<.5?-1:1)*(1+Math.floor(R()*4));
+      const P=iso.parts.map(([a0,b0,col],i)=>{if(i===iso.ja)b0+=off;if(i===iso.ja+1)a0+=off;return [Math.max(a0,s),Math.min(b0,e),col]}).filter(p=>p[1]>p[0]);
+      const mm=[];const m=3+Math.floor(R()*6);for(let q=0;q<m;q++)mm.push(s+R()*(e-s));
+      const sum=col=>P.filter(p=>p[2]===col).reduce((t,p)=>t+p[1]-p[0],0);
+      g.push({iso:iso.id,s,e,off,P,mm,len:sum('a')+sum('b'),a5:sum('a'),a3:sum('b'),idn:93+R()*5.5});
+    }
+    g.sort((p,q)=>p.s-q.s);reads.push(...g);
+  }
+  F=reads.length;
+  hist={};for(let o=-4;o<=4;o++)hist[o]=0;
+  for(const r of reads)hist[r.off]++;
+  exact=F?Math.round(hist[0]/F*100):0;
+  covA=Array(A.ex.length+1).fill(0);covB=Array(B.ex.length+1).fill(0);
+  for(const r of reads){const iso=isoOf(r.iso);for(const x of iso.path)if(r.s<x.e&&r.e>x.s)(x.g==='a'?covA:covB)[x.n]++}
+  const cum=a=>{let t=0;return a.map(v=>[t,t+=v])};
+  const wt=(gene,n,cv)=>{const cs=cum(gene.ex),LE=cs[cs.length-1][1];for(let k=0;k<n;k++){const s=R()<.55?Math.floor(R()*30):Math.floor(R()*R()*LE*1.1),e=LE-Math.floor(R()*80);cs.forEach(([a0,b0],i)=>{if(s<b0&&e>a0)cv[i+1]++})}};
+  wt(A,smp.wt[Fu.a]||0,covA);if(!B.novel)wt(B,smp.wt[Fu.b]||0,covB);
+  covT=[];
+  for(const [a0,b0,g] of [[0,J,'a'],[J,L,'b']])for(let v=a0;v<b0;v+=25){const v1=Math.min(b0,v+25),mid=(v+v1)/2;covT.push({v,v1,g,n:reads.filter(r=>r.P.some(p=>p[0]<=mid&&mid<p[1])).length})}
+}
+
+const fig=$('#fig'),svg=$('#svg');
+
+function yAxis(x0,x1,Y,ym,st,lab=true){let s='';for(let t=0;t<=ym+1e-9;t+=st){s+=`<line x1="${x0}" x2="${x1}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/>`;if(lab)s+=`<text x="${x0-5}" y="${f(Y(t)+4)}" text-anchor="end" class="m tn">${fmt(t)}</text>`}return s}
+
+function bars(W,H,d,o={}){
+  const mL=o.mL??38,mB=o.mB??30,mT=8,mR=4,n=d.length,bw=(W-mL-mR)/n,mx=o.max??Math.max(1,...d.map(x=>x.v)),st=step(mx),ym=Math.ceil(mx/st)*st||1,Y=v=>f(H-mB-v/ym*(H-mB-mT));
+  let s=yAxis(mL,W-mR,Y,ym,st,!o.noY);
+  d.forEach((x,i)=>{const x0=mL+i*bw;s+=`<rect x="${f(x0+bw*.1)}" y="${Y(x.v)}" width="${f(bw*.8)}" height="${f(H-mB-Y(x.v))}" style="fill:${x.c}"><title>${x.t||x.l}: ${fmt(x.v)}</title></rect>`;if(x.l!=='')s+=`<text x="${f(x0+bw/2)}" y="${H-mB+14}" text-anchor="middle" class="m tn">${x.l}</text>`});
+  s+=`<line x1="${mL}" x2="${W-mR}" y1="${H-mB}" y2="${H-mB}" class="ax"/>`;
+  if(o.xl)s+=`<text x="${f(mL+(W-mL-mR)/2)}" y="${H-2}" text-anchor="middle" class="m">${o.xl}</text>`;
+  return {s,bw};
+}
+
+const bName=()=>B.novel?`${B.band} (unannotated)`:Fu.b;
+function stopAt(iso){let left=iso.tail*3;for(const x of iso.path.filter(x=>x.g==='b')){const w=x.e-x.s;if(left<=w)return x.s+left;left-=w}return L}
+
+function metroSVG(W,H){
+  const mL=40,mR=24,xJ=W*.5,yT=Math.round(H*.34),yB=Math.round(H*.7),mid=(yT+yB)/2,nA=A.ex.length,nB=B.ex.length;
+  const x4=n=>mL+50+(n-1)*(xJ-60-(mL+50))/Math.max(1,aMax-1);
+  const xB=n=>xJ+60+(n-bMin)*(W-mR-30-(xJ+60))/Math.max(1,nB-bMin);
+  const xs=x=>x.g==='a'?x4(x.n):xB(x.n),ys=x=>x.g==='a'?yT:yB,sp=(W-mR-30-(xJ+60))/Math.max(1,nB-bMin);
+  const act=ISO.filter(i=>i.n),offs={},maxN=Math.max(1,...act.map(i=>i.n));
+  act.forEach((iso,i)=>offs[iso.id]=(i-(act.length-1)/2)*15);
+  let s='<defs>';
+  for(const iso of act){const la=iso.path.filter(x=>x.g==='a').pop(),fb=iso.path.find(x=>x.g==='b'),m=(x4(la.n)+14+xB(fb.n)-14)/2;s+=`<linearGradient id="g${uid}${iso.id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0"><stop offset="${(m/W).toFixed(4)}" style="stop-color:var(--a)"/><stop offset="${(m/W).toFixed(4)}" style="stop-color:var(--b)"/></linearGradient>`}
+  const stops={};
+  for(const iso of act)if(iso.tail){const sa=stopAt(iso),x=iso.path.find(q=>q.g==='b'&&sa>=q.s&&sa<=q.e)||iso.path[iso.path.length-1];stops[iso.id]=f(xB(x.n)+sp*.5);s+=`<clipPath id="k${uid}${iso.id}"><rect x="0" y="0" width="${stops[iso.id]}" height="${H}"/></clipPath>`}
+  s+='</defs>';
+  if(aMax<nA||Fu.aCut){const k=nA-aMax;s+=`<line x1="${f(x4(aMax))}" y1="${yT}" x2="${W-mR}" y2="${yT}" class="tail"/>`;for(let i=1;i<=k;i++)s+=`<circle cx="${f(x4(aMax)+60+(i-1)*(W-mR-10-(x4(aMax)+60))/Math.max(1,k-1))}" cy="${yT}" r="3.5" class="tk"/>`;s+=`<text x="${W-mR}" y="${yT-56}" text-anchor="end" class="m">${Fu.a} ${Fu.aCut?'rest of exon '+aMax+', ':''}exons ${aMax+1}–${nA} · not in the fusion</text>`}
+  if(bMin>1){s+=`<line x1="${mL}" y1="${yB}" x2="${f(xB(bMin))}" y2="${yB}" class="tail"/>`;for(let i=1;i<bMin;i++)s+=`<circle cx="${f(mL+6+(i-1)*(xB(bMin)-60-(mL+6))/Math.max(1,bMin-2))}" cy="${yB}" r="3.5" class="tk"/>`;s+=`<text x="${mL}" y="${yB+44}" class="m">${Fu.b} exons 1–${bMin-1} · not in the fusion</text>`}
+  else s+=`<text x="${mL}" y="${yB+44}" class="m">${B.band}: no annotated gene · stations assembled from reads</text>`;
+  for(const iso of [...act].sort((p,q)=>offs[p.id]-offs[q.id])){
+    const o=offs[iso.id],t=f(3+7*Math.sqrt(iso.n/maxN)),p=iso.path;
+    let d=`M${f(x4(p[0].n)-22)},${yT+o} L${f(x4(p[0].n))},${yT+o}`;
+    for(let i=1;i<p.length;i++){const u=p[i-1],x=p[i],X0=xs(x),Y0=ys(x)+o;
+      if(u.g!==x.g){const xl=xs(u)+14,xa=X0-14,m=(xl+xa)/2,Yu=ys(u)+o;d+=` L${f(xl)},${Yu} C${f(m)},${Yu} ${f(m)},${Y0} ${f(xa)},${Y0} L${f(X0)},${Y0}`}
+      else if(ex.indexOf(x)!==ex.indexOf(u)+1){const P=xs(u);d+=` L${f(P+8)},${Y0} C${f(P+22)},${Y0-34} ${f(X0-22)},${Y0-34} ${f(X0-8)},${Y0} L${f(X0)},${Y0}`}
+      else d+=` L${f(X0)},${Y0}`}
+    const end=f(xB(nB)+18);d+=` L${end},${yB+o}`;
+    let extra='';
+    if(iso.tail){const xp=stops[iso.id];extra=`<path d="M${xp},${yB+o} L${end},${yB+o}" class="dash" style="stroke:var(--b);stroke-width:${t}"/><path d="M${xp},${yB+o-11} v22" class="stopm"/><text x="${f(+xp+8)}" y="${yB-40+(act.indexOf(iso)%2)*-14}" class="m">${iso.id}: stop codon</text>`}
+    s+=`<g class="svc${iso.id===sel?' on':''}" data-iso="${iso.id}"><path d="${d}" class="ln" style="stroke:url(#g${uid}${iso.id});stroke-width:${t}"${iso.tail?` clip-path="url(#k${uid}${iso.id})"`:''}/>${extra}<path d="${d}" class="hit"/><text x="${f(x4(p[0].n)-30)}" y="${yT+o+4}" text-anchor="end" class="b">${iso.id}</text></g>`;
+  }
+  const cap=(x,y,ids,nv)=>{const os=ids.map(i=>offs[i]);if(!os.length)os.push(0);const tp=Math.min(...os)-9,bt=Math.max(...os)+9;return `<rect x="${f(x-6)}" y="${y+tp}" width="12" height="${bt-tp}" rx="6" class="stn${nv?' nv':''}"/>`};
+  for(const x of ex){const ids=act.filter(q=>q.path.includes(x)).map(q=>q.id),X0=xs(x);s+=cap(X0,ys(x),ids,x.g==='b'&&B.novel);const gapx=x.g==='a'?(xJ-110-mL)/Math.max(1,aMax-1):sp;if(gapx>=18||x.n%2===1||x.n===aMax||x.n===bMin)s+=`<text x="${f(X0)}" y="${x.g==='a'?yT-56:yB+44+(bMin>1?0:18)}" text-anchor="middle" class="b tn">${x.lab}</text>`}
+  const main=[...act].sort((p,q)=>q.n-p.n)[0],la=main.path.filter(x=>x.g==='a').pop(),fb=main.path.find(x=>x.g==='b');
+  s+=`<circle cx="${f(xJ)}" cy="${mid}" r="9" class="jx"/><text x="${f(xJ+22)}" y="${mid-4}" class="b">Junction</text><text x="${f(xJ+22)}" y="${mid+13}" class="m">${Fu.a} exon ${la.lab} → ${B.novel?'read-derived exon '+fb.lab:Fu.b+' exon '+fb.lab}</text>`;
+  const badge=(x,y,txt,col,sub)=>{const w=16+txt.length*7.4;return `<rect x="${f(x)}" y="${y}" width="${f(w)}" height="24" rx="12" style="fill:var(--${col})"/><text x="${f(x+w/2)}" y="${y+16}" text-anchor="middle" class="bdg">${txt}</text><text x="${f(x+w+8)}" y="${y+16}" class="m">${sub}</text>`};
+  s+=badge(mL,12,Fu.a,'a',`5′ partner · ${A.band} · exons 1–${aMax}${Fu.aCut?' (16* ends mid-exon)':''}`);
+  s+=badge(xB(bMin)-8,H-36,B.novel?'unannotated':Fu.b,'b',B.novel?`3′ partner · ${B.band} · read-derived exons r1–r${nB}`:`3′ partner · ${B.band} · exons ${bMin}–${nB}`);
+  return s;
+}
+
+function mapSVG(W,H){
+  const mL=86,mR=16,gp=30,k=(W-mL-mR-gp)/L,X=(v,g)=>f(mL+v*k+(g==='b'?gp:0)),xg=f(mL+J*k+gp/2);
+  const cT=26,cB=146,cm=Math.max(1,...covT.map(b=>b.n)),st=step(cm),ym=Math.ceil(cm/st)*st,Y=v=>f(cB-v/ym*(cB-cT));
+  let s=`<text x="14" y="${(cT+cB)/2}" transform="rotate(-90 14 ${(cT+cB)/2})" text-anchor="middle" class="m">Coverage (reads)</text>`+yAxis(mL,W-mR,Y,ym,st);
+  for(const g of ['a','b']){const bs=covT.filter(b=>b.g===g);if(!bs.length)continue;let d=`M${X(bs[0].v,g)},${cB}`;for(const b of bs)d+=` L${X(b.v,g)},${Y(b.n)} L${X(b.v1,g)},${Y(b.n)}`;d+=` L${X(bs[bs.length-1].v1,g)},${cB} Z`;s+=`<path d="${d}" style="fill:${mix(g,30)};stroke:var(--${g});stroke-width:1.2"/>`}
+  s+=`<line x1="${mL}" x2="${W-mR}" y1="${cB}" y2="${cB}" class="ax"/>`;
+  const AR=new Map();
+  for(const iso of ISO){if(!iso.n)continue;const p=iso.path;for(let i=1;i<p.length;i++){const u=p[i-1],v=p[i];if(u.g!==v.g||ex.indexOf(v)!==ex.indexOf(u)+1){const key=ex.indexOf(u)+'-'+ex.indexOf(v),o=AR.get(key)||{u,v,n:0};o.n+=iso.n;AR.set(key,o)}}}
+  const amax=Math.max(1,...[...AR.values()].map(a=>a.n)),y0=cB+6;
+  for(const a of AR.values()){const x1=+X(a.u.e,a.u.g),x2=+X(a.v.s,a.v.g),d=16+32*Math.sqrt(a.n/amax),m=(x1+x2)/2;s+=`<path d="M${x1},${y0} C${x1},${f(y0+d)} ${x2},${f(y0+d)} ${x2},${y0}" class="arcp" style="stroke-width:${f(1+2.5*Math.sqrt(a.n/amax))}"/><text x="${f(m)}" y="${f(y0+d*.75+14)}" text-anchor="middle" class="b tn">${a.n}</text>`}
+  s+=`<text x="${X(0,'a')}" y="226" class="b" style="fill:var(--a)">${Fu.a} · ${A.tx} · exons 1–${aMax}${Fu.aCut?' (16* partial)':''}</text><text x="${X(J,'b')}" y="226" class="b" style="fill:var(--b)">${B.novel?`${B.band} · no annotation · read-derived exons`:`${Fu.b} · ${B.tx} · exons ${bMin}–${B.ex.length}`}</text>`;
+  s+=`<text x="8" y="244" class="m">${B.novel?'Annotation + reads':'Annotation'}</text>`;
+  for(const x of ex){const x0=X(x.s,x.g),w=(x.e-x.s)*k;s+=`<rect x="${x0}" y="236" width="${f(Math.max(1,w-1.5))}" height="12" style="fill:var(--${x.g})${x.g==='b'&&B.novel?';stroke:var(--ink);stroke-dasharray:2 2':''}"/>`;if(w>13)s+=`<text x="${f(+x0+w/2-.75)}" y="263" text-anchor="middle" class="m tn">${x.lab}</text>`}
+  ISO.forEach((iso,r)=>{
+    const y=300+r*40;
+    let t=`<rect x="0" y="${y-18}" width="${W}" height="36" class="hitr"/><line x1="${X(iso.path[0].s,'a')}" x2="${X(iso.path[iso.path.length-1].e,'b')}" y1="${y}" y2="${y}" class="intr"/>`;
+    const sp=iso.tail?stopAt(iso):L;
+    for(const x of iso.path){const x0=X(x.s,x.g),w=f(Math.max(1,(x.e-x.s)*k-1.5));t+=`<rect x="${x0}" y="${y-7}" width="${w}" height="14" style="fill:${iso.tail&&x.g==='b'?mix('b',30):`var(--${x.g})`}"/>`;if(iso.tail&&x.g==='b'&&x.s<sp)t+=`<rect x="${x0}" y="${y-7}" width="${f(Math.max(1,(Math.min(x.e,sp)-x.s)*k-.5))}" height="14" style="fill:var(--b)"/>`}
+    for(let i=1;i<iso.path.length;i++){const u=iso.path[i-1],v=iso.path[i];if(ex.indexOf(v)!==ex.indexOf(u)+1){const p=+X(u.e,u.g),q=+X(v.s,v.g);t+=`<path d="M${p},${y-8} L${f((p+q)/2)},${y-15} L${q},${y-8}" class="arcp" style="stroke-width:1"/>`}}
+    if(iso.tail){const xs=X(sp,'b');t+=`<line x1="${xs}" x2="${xs}" y1="${y-11}" y2="${y+11}" style="stroke:var(--ink);stroke-width:2"/><text x="${f(+xs+5)}" y="${y-10}" class="m">${iso.frame==='fs'?'stop · rest untranslated':'stop · 3′ UTR'}</text>`}
+    t+=`<text x="8" y="${y-2}" class="b">${iso.id}</text><text x="${iso.id.length>1?30:24}" y="${y-2}" class="tn">${iso.n} reads</text><text x="8" y="${y+13}" class="m">${FR[iso.frame]}</text>`;
+    s+=`<g class="svc${iso.id===sel?' on':''}" data-iso="${iso.id}">${t}</g>`;
+  });
+  s+=`<line x1="${xg}" x2="${xg}" y1="${cT-8}" y2="${H-30}" class="jl"/><text x="${xg}" y="${cT-12}" text-anchor="middle" class="b">junction</text>`;
+  const sb=500*k;s+=`<line x1="${f(W-mR-sb)}" x2="${W-mR}" y1="${H-12}" y2="${H-12}" style="stroke:var(--ink);stroke-width:2"/><text x="${f(W-mR-sb-6)}" y="${H-8}" text-anchor="end" class="m">500 nt</text>`;
+  return s;
+}
+
+function readsSVG(W,H){
+  const mL=64,mR=14,top=40,bot=34,gap=10,X=v=>f(mL+v/L*(W-mL-mR)),nz=ISO.filter(i=>i.n).length;
+  const rh=(H-top-bot-gap*Math.max(0,nz-1))/Math.max(1,F),h=f(Math.max(.8,rh*.72));
+  let s='';
+  for(const x of ex){const w=X(x.e)-X(x.s);s+=`<line x1="${X(x.s)}" y1="${top-6}" x2="${X(x.s)}" y2="${H-bot}" class="grid"/>`;if(w>14)s+=`<text x="${f(+X(x.s)+w/2)}" y="${top-12}" text-anchor="middle" class="m tn" style="fill:var(--${x.g})">${x.lab}</text>`}
+  s+=`<text x="${mL}" y="14" class="b" style="fill:var(--a)">${Fu.a} exons</text><text x="${W-mR}" y="14" text-anchor="end" class="b" style="fill:var(--b)">${B.novel?'read-derived exons ('+B.band+')':Fu.b+' exons'}</text>`;
+  let y=top;
+  for(const iso of ISO){
+    if(!iso.n)continue;
+    const y0=y;let t='';
+    for(const r of reads.filter(q=>q.iso===iso.id)){
+      r.P.forEach((p,i)=>{if(i&&p[0]>r.P[i-1][1])t+=`<line x1="${X(r.P[i-1][1])}" x2="${X(p[0])}" y1="${f(y+h/2)}" y2="${f(y+h/2)}" class="lk"/>`;t+=`<rect x="${X(p[0])}" y="${f(y)}" width="${f(Math.max(.8,X(p[1])-X(p[0])))}" height="${h}" style="fill:var(--${p[2]})"/>`});
+      for(const m of r.mm)if(r.P.some(p=>m>p[0]&&m<p[1]))t+=`<rect x="${X(m)}" y="${f(y)}" width="1.2" height="${h}" class="mm"/>`;
+      y+=rh;
+    }
+    s+=`<g class="grp${iso.id===sel?' on':''}" data-iso="${iso.id}">${t}<text x="8" y="${f((y0+y)/2)}" class="b">${iso.id}</text><text x="8" y="${f((y0+y)/2+14)}" class="m tn">n = ${iso.n}</text></g>`;
+    y+=gap;
+  }
+  s+=`<line x1="${X(J)}" x2="${X(J)}" y1="${top-24}" y2="${H-bot}" class="jl"/><line x1="${mL}" x2="${W-mR}" y1="${H-bot}" y2="${H-bot}" class="ax"/>`;
+  for(let v=0;v<=L;v+=500)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${H-bot}" y2="${H-bot+4}" class="ax"/><text x="${X(v)}" y="${H-bot+16}" text-anchor="middle" class="m tn">${fmt(v)}</text>`;
+  s+=`<text x="${f((mL+W-mR)/2)}" y="${H-2}" text-anchor="middle" class="m">Position in fusion transcript (nt)</text>`;
+  return s;
+}
+
+function protSVG(W,H){
+  const iso=isoOf(sel),al=Fu.align,offB=al?al.bFrom-(al.aRes+1):0,bLen=B.novel?0:B.len;
+  const ext=Math.max(offB+A.len,al?offB+al.aRes+(bLen-al.bFrom+1):0,bLen,offB+iso.aRes+(iso.tail||0)+1);
+  const mL=16,mR=16,k=(W-mL-mR)/ext,PX=p=>mL+(p-1+offB)*k,PB=r=>PX(al.aRes+1+r-al.bFrom);
+  const yE=H*.19,yF=H*.47,yA=H*.78,hE=20,hF=28,fy=yF+hF,ay=yA+hE;
+  const blk=(a,b,y,h,st,lab,lp,tc)=>{const w=Math.max(2,b-a);let t=`<rect x="${f(a)}" y="${f(y)}" width="${f(w)}" height="${h}" rx="3" style="fill:${st}"/>`;if(lab){if(w>lab.length*6.8+10)t+=`<text x="${f(a+w/2)}" y="${f(y+h/2+4)}" text-anchor="middle" class="${tc}">${lab}</text>`;else if(w>3)t+=`<text x="${f(a)}" y="${f(lp)}" class="m">${lab}</text>`}return t};
+  const doms=(list,lo,hi,map,y,h,lp)=>list.filter(d=>d[1]>=lo&&d[0]<=hi&&d[0]>=(lo>1?lo:0)).map(([s0,e0,lab,key])=>blk(map(Math.max(s0,lo)),map(Math.min(e0,hi)+1),y,h,DC[key][0],lab,lp,DC[key][1])).join('');
+  let s=`<rect x="${f(PX(1))}" y="${f(yE+hE)}" width="${f(PX(iso.aRes+1)-PX(1))}" height="${f(yF-yE-hE)}" style="fill:var(--a);opacity:.1"/>`;
+  s+=`<text x="${f(PX(1))}" y="${f(yE-26)}" class="b">Wild-type ${Fu.a} · ${fmt(A.len)} aa</text><rect x="${f(PX(1))}" y="${f(yE)}" width="${f(PX(A.len+1)-PX(1))}" height="${hE}" rx="4" class="pb"/>`;
+  s+=doms(A.dom,1,A.len,PX,yE,hE,yE-7);
+  s+=`<rect x="${f(PX(iso.aRes+1))}" y="${f(yE-1)}" width="${f(PX(A.len+1)-PX(iso.aRes+1))}" height="${hE+2}" class="lost"/><text x="${f(PX(iso.aRes+1)+6)}" y="${f(yE-7)}" class="m">residues ${iso.aRes+1}–${fmt(A.len)} not in the fusion</text>`;
+  const end=iso.bFrom?PB(B.len+1):PX(iso.aRes+(iso.tail||0)+1);
+  if(iso.bFrom)s+=`<rect x="${f(PB(iso.bFrom))}" y="${f(fy)}" width="${f(PB(B.len+1)-PB(iso.bFrom))}" height="${f(yA-fy)}" style="fill:var(--b);opacity:.1"/>`;
+  s+=`<rect x="${f(PX(1))}" y="${f(yF)}" width="${f(end-PX(1))}" height="${hF}" rx="5" class="pb"/>`;
+  s+=doms(A.dom,1,iso.aRes,PX,yF,hF,fy+16).replace('WD40 repeats','WD40, partial');
+  const jx=PX(iso.aRes+1);
+  if(iso.bFrom){
+    const kd=B.dom.find(d=>d[2]==='Tyrosine kinase');
+    s+=doms(B.dom.filter(d=>d!==kd),iso.bFrom,B.len,PB,yF,hF,fy+16);
+    if(kd){const k1=PB(kd[0]),k2=PB(kd[1]+1);s+=`<rect x="${f(k1-5)}" y="${f(yF-5)}" width="${f(k2-k1+10)}" height="${hF+10}" rx="8" class="glow"/><rect x="${f(k1)}" y="${f(yF)}" width="${f(k2-k1)}" height="${hF}" rx="3" style="fill:var(--b)"/><text x="${f(k1+8)}" y="${f(yF+hF/2+4)}" class="in">Tyrosine kinase</text><g class="ph2">${[k2-12,k2-32].map(x=>`<circle cx="${f(x)}" cy="${f(yF+hF/2)}" r="8" class="pc"/><text x="${f(x)}" y="${f(yF+hF/2+4)}" text-anchor="middle" class="pt">P</text>`).join('')}</g>`}
+    s+=`<text x="${f(jx+5)}" y="${f(yF-8)}" class="m tn">${Fu.a} ${iso.aRes} | ${Fu.b} ${iso.bFrom}</text>`;
+    if(iso.skipRes)s+=`<rect x="${f(PX(iso.skipRes[0]))}" y="${f(yF+3)}" width="${f(PX(iso.skipRes[1]+1)-PX(iso.skipRes[0]))}" height="${hF-6}" rx="2" style="fill:var(--bg);stroke:var(--ink);stroke-dasharray:3 2"/><text x="${f(PX(iso.skipRes[0]))}" y="${f(fy+32)}" class="m">exon 9 skipped (33 aa, in frame)</text>`;
+  }
+  if(iso.tail){
+    const t1=PX(iso.aRes+iso.tail+1);
+    s+=`<rect x="${f(jx)}" y="${f(yF)}" width="${f(t1-jx)}" height="${hF}" style="fill:${mix('b',35)}"/><line x1="${f(t1)}" x2="${f(t1)}" y1="${f(yF-6)}" y2="${f(fy+6)}" style="stroke:var(--ink);stroke-width:2"/>`;
+    s+=`<text x="${f(jx+5)}" y="${f(yF-8)}" class="m tn">${Fu.a} ${iso.aRes} | ${iso.frame==='fs'?'frameshift':'novel sequence'}</text><text x="${f(jx)}" y="${f(fy+32)}" class="m">${iso.tail} ${iso.frame==='fs'?'frameshifted':'novel'} residues, then stop</text>`;
+  }
+  s+=`<line x1="${f(jx)}" x2="${f(jx)}" y1="${f(yF-6)}" y2="${f(fy+6)}" class="jl"/>`;
+  s+=`<text x="${f(PX(1))}" y="${f(fy+54)}" class="b">${Fu.title} isoform ${iso.id} · ${fmt(iso.aa)} aa · ${iso.note}</text>`;
+  if(!B.novel){
+    s+=`<rect x="${f(PB(1))}" y="${f(yA)}" width="${f(PB(B.len+1)-PB(1))}" height="${hE}" rx="4" class="pb"/>`+doms(B.dom,1,B.len,PB,yA,hE,ay+16);
+    const lostTo=iso.bFrom||B.len+1;
+    s+=`<rect x="${f(PB(1))}" y="${f(yA-1)}" width="${f(PB(lostTo)-PB(1))}" height="${hE+2}" class="lost"/><text x="${f(PB(1))}" y="${f(yA-7)}" class="m">${iso.bFrom?`residues 1–${fmt(iso.bFrom-1)} (extracellular region, transmembrane helix) not in the fusion`:`no ${Fu.b} residues are translated in frame`}</text><text x="${f(PB(1))}" y="${f(ay+34)}" class="b">Wild-type ${Fu.b} · ${fmt(B.len)} aa</text>`;
+  }else{
+    s+=`<rect x="${f(PX(1))}" y="${f(yA)}" width="${f(W-mR-PX(1))}" height="${hE}" rx="4" style="fill:none;stroke:var(--line);stroke-dasharray:4 3"/><text x="${f(PX(1)+10)}" y="${f(yA+14)}" class="m">3′ partner on ${B.band} is unannotated: no reference protein. The open reading frame is predicted from the read-derived exons.</text>`;
+  }
+  return s;
+}
+
+function chrom(chr,y,mL,Wd,scale){
+  const [len,cen]=CHR[chr],X=mb=>f(mL+mb/scale*Wd);
+  let s=`<defs><clipPath id="c${chr}"><rect x="${X(0)}" y="${y}" width="${f(X(cen)-X(0)-3)}" height="14" rx="7"/><rect x="${f(+X(cen)+3)}" y="${y}" width="${f(X(len)-X(cen)-3)}" height="14" rx="7"/></clipPath></defs><g clip-path="url(#c${chr})"><rect x="${mL}" y="${y}" width="${f(X(len)-mL)}" height="14" style="fill:var(--soft)"/>`;
+  for(let b=0;b<len;b+=8)if((b/8)%2)s+=`<rect x="${X(b)}" y="${y}" width="${f(X(Math.min(len,b+8))-X(b))}" height="14" style="fill:var(--line)"/>`;
+  return {s:s+'</g>',X};
+}
+function marker(X,pos,y,name,col,left){return `<line x1="${X(pos)}" x2="${X(pos)}" y1="${y-6}" y2="${y+14}" style="stroke:var(--${col});stroke-width:2"/><text x="${f(+X(pos)+(left?-4:4))}" y="${y-10}" text-anchor="${left?'end':'start'}" class="b" style="fill:var(--${col})">${name}</text>`}
+function piece(g,yz,p,q,col,dir,op,tip){const x1=+g(p)+2,x2=+g(q)-2;let t=`<g style="opacity:${op}">`;
+  if(tip==='L')t+=`<path d="M${x1},${yz} L${x1+10},${yz-12} H${x2} V${yz+12} H${x1+10} Z" style="fill:var(--${col})"/>`;
+  else if(tip==='R')t+=`<path d="M${x2},${yz} L${x2-10},${yz-12} H${x1} V${yz+12} H${x2-10} Z" style="fill:var(--${col})"/>`;
+  else t+=`<rect x="${x1}" y="${yz-12}" width="${f(x2-x1)}" height="24" style="fill:var(--${col})"/>`;
+  for(let cx=x1+18;cx<x2-10;cx+=14)t+=dir<0?`<path d="M${f(cx+2.5)},${yz-4} L${f(cx-2.5)},${yz} L${f(cx+2.5)},${yz+4}" class="chev"/>`:`<path d="M${f(cx-2.5)},${yz-4} L${f(cx+2.5)},${yz} L${f(cx-2.5)},${yz+4}" class="chev"/>`;
+  return t+'</g>'}
+
+function genSVG(W,H){
+  const mL=24,mR=24,Wd=W-mL-mR,g=p=>f(mL+p*Wd);
+  if(A.chr===B.chr){
+    const Y=40,yz=Math.round(H*.6),c=chrom(A.chr,Y,mL,Wd,CHR[A.chr][0]),X=c.X;
+    let s=c.s+`<text x="${W-mR}" y="${Y-12}" text-anchor="end" class="b">Chromosome ${A.chr}</text>`;
+    for(let mb=0;mb<=200;mb+=50)s+=`<line x1="${X(mb)}" x2="${X(mb)}" y1="${Y+16}" y2="${Y+20}" class="ax"/><text x="${X(mb)}" y="${Y+31}" text-anchor="middle" class="m tn">${mb}${mb===200?' Mb':''}</text>`;
+    s+=marker(X,B.pos,Y,`${Fu.b} ${B.band}`,'b',true)+marker(X,A.pos,Y,`${Fu.a} ${A.band}`,'a',false);
+    s+=`<polygon points="${X(B.pos-1)},${Y+36} ${X(A.pos+1.1)},${Y+36} ${W-mR},${Y+80} ${mL},${Y+80}" style="fill:var(--soft)"/>`;
+    s+=`<line x1="${mL}" y1="${yz}" x2="${g(.4)}" y2="${yz}" class="intr"/><line x1="${g(.6)}" y1="${yz}" x2="${W-mR}" y2="${yz}" class="intr"/>`;
+    s+=piece(g,yz,.06,.2,'b',-1,1,'L')+piece(g,yz,.8,.94,'a',1,.4,'R');
+    s+=`<g class="seg" style="transform-origin:${g(.5)}px ${yz}px"><line x1="${g(.4)}" y1="${yz}" x2="${g(.6)}" y2="${yz}" class="intr" style="stroke-dasharray:5 5"/>${piece(g,yz,.2,.4,'b',-1,.4)}${piece(g,yz,.6,.8,'a',1,1)}</g>`;
+    const lab=(p,txt,col,dx)=>`<text x="${g(p)}" y="${yz-20}" text-anchor="middle" class="b${dx?' mv':''}" style="fill:var(--${col})${dx?`;--d:${f(dx)}px`:''}">${txt}</text>`;
+    s+=lab(.13,`${Fu.b} ex ${bMin}–${B.ex.length}`,'b')+lab(.3,`${Fu.b} ex 1–${bMin-1}`,'b',.4*Wd)+lab(.7,`${Fu.a} ex 1–${aMax}`,'a',-.4*Wd)+lab(.87,`${Fu.a} ex ${aMax+1}–${A.ex.length}`,'a');
+    s+=`<line x1="${g(.2)}" x2="${g(.2)}" y1="${yz-16}" y2="${yz+16}" style="stroke:var(--j);stroke-width:3"/><text x="${g(.2)}" y="${yz+31}" text-anchor="middle" class="m">${Fu.brk[1]}</text><line x1="${g(.8)}" x2="${g(.8)}" y1="${yz-16}" y2="${yz+16}" style="stroke:var(--j);stroke-width:3"/><text x="${g(.8)}" y="${yz+31}" text-anchor="middle" class="m">${Fu.brk[0]}</text><text x="${g(.5)}" y="${yz+31}" text-anchor="middle" class="m">${Fu.dist}</text>`;
+    s+=`<path d="M${g(.2)},${yz-34} Q${g(.5)},${yz-96} ${g(.8)},${yz-34}" class="arc"/><path d="M${+g(.2)-5},${yz-42} L${g(.2)},${yz-32} L${+g(.2)+7},${yz-40}" class="arc"/><path d="M${+g(.8)-7},${yz-40} L${g(.8)},${yz-32} L${+g(.8)+5},${yz-42}" class="arc"/><text x="${g(.5)}" y="${yz-72}" text-anchor="middle" class="b">${Fu.evShort}</text>`;
+    s+=`<g class="after"><path d="M${g(.06)},${yz+44} v7 H${g(.4)} v-7" class="arc"/><text x="${g(.23)}" y="${yz+68}" text-anchor="middle" class="b">${Fu.title}, expressed from the ${Fu.a} promoter</text><path d="M${g(.6)},${yz+44} v7 H${g(.94)} v-7" class="arc" style="opacity:.5"/><text x="${g(.77)}" y="${yz+68}" text-anchor="middle" class="m">reciprocal ${Fu.b}::${Fu.a} (0 reads)</text></g>`;
+    return s+`<text x="${mL}" y="${H-10}" class="m">Schematic: genes enlarged, distances not to scale. Chevrons show transcription direction (${Fu.b} ${STR[B.strand]}, ${Fu.a} ${STR[A.strand]}).</text>`;
+  }
+  // inter-chromosomal: two loci, then the fusion transcript
+  const sc=250,ca=chrom(A.chr,34,mL+44,Wd-44,sc),cb=chrom(B.chr,84,mL+44,Wd-44,sc);
+  let s=ca.s+cb.s+`<text x="${mL}" y="45" class="b">chr${A.chr}</text><text x="${mL}" y="95" class="b">chr${B.chr}</text>`;
+  s+=marker(ca.X,A.pos,34,`${Fu.a} ${A.band}`,'a',false)+marker(cb.X,B.pos,84,`${B.band} (no gene)`,'b',false);
+  const y1=166,y2=268,y3=362;
+  s+=`<text x="${mL}" y="${y1-24}" class="m">${Fu.a} locus (${STR[A.strand]})</text><line x1="${mL}" x2="${W-mR}" y1="${y1}" y2="${y1}" class="intr"/>`;
+  s+=piece(g,y1,.1,.4,'a',-1,.4,'L')+piece(g,y1,.4,.8,'a',-1,1);
+  s+=`<text x="${g(.6)}" y="${y1-18}" text-anchor="middle" class="b" style="fill:var(--a)">${Fu.a} ex 1–15, 16*</text><text x="${g(.25)}" y="${y1-18}" text-anchor="middle" class="m">ex 16–26</text>`;
+  s+=`<text x="${mL}" y="${y2-24}" class="m">${B.band} (${STR[B.strand]}, no annotated gene)</text><line x1="${mL}" x2="${W-mR}" y1="${y2}" y2="${y2}" class="intr"/>`;
+  [[.5,.53,'r1'],[.62,.68,'r2'],[.78,.9,'r3']].forEach(([p,q,l])=>{s+=`<rect x="${g(p)}" y="${y2-9}" width="${f(g(q)-g(p))}" height="18" style="fill:var(--b);stroke:var(--ink);stroke-dasharray:2 2"/><text x="${f((+g(p)+ +g(q))/2)}" y="${y2-14}" text-anchor="middle" class="b" style="fill:var(--b)">${l}</text>`});
+  s+=`<line x1="${g(.4)}" x2="${g(.4)}" y1="${y1-16}" y2="${y1+16}" style="stroke:var(--j);stroke-width:3"/><line x1="${g(.46)}" x2="${g(.46)}" y1="${y2-16}" y2="${y2+16}" style="stroke:var(--j);stroke-width:3"/><path d="M${g(.4)},${y1+18} C${g(.4)},${y1+40} ${g(.46)},${y2-40} ${g(.46)},${y2-18}" class="arc" style="stroke-dasharray:4 3"/><text x="${f(+g(.43)+10)}" y="${(y1+y2)/2+4}" class="m">junction joins these points (RNA)</text>`;
+  s+=`<text x="${f(+g(.4)+8)}" y="${y1+30}" class="m">${Fu.brk[0]}</text>`;
+  s+=`<g class="after"><text x="${mL}" y="${y3-24}" class="b">${Fu.title} transcript, drawn 5′→3′</text>${piece(g,y3,.1,.5,'a',1,1)}${piece(g,y3,.5,.75,'b',1,1,'R')}<line x1="${g(.5)}" x2="${g(.5)}" y1="${y3-16}" y2="${y3+16}" style="stroke:var(--j);stroke-width:3"/><text x="${g(.3)}" y="${y3+30}" text-anchor="middle" class="m">${Fu.a} ex 1–15, 16*</text><text x="${g(.62)}" y="${y3+30}" text-anchor="middle" class="m">r1–r3 · poly(A)</text></g>`;
+  return s+`<text x="${mL}" y="${H-10}" class="m">Schematic, not to scale. ${Fu.event}.</text>`;
+}
+
+function callSVG(W,H){
+  const r=IMP.rows[impSel],mL=30,mR=30,g=p=>f(mL+p*(W-mL-mR)),y1=110,y2=220,y3=340;
+  const sA=r.A.s==='-'?-1:1,sB=r.B.s==='-'?-1:1;
+  let s=`<text x="${mL}" y="24" class="b">${r.a}::${r.b} · imported call · ${fmt(r.reads)} supporting reads</text><text x="${mL}" y="42" class="m">${IMP.fmt} format · ${r.A.c===r.B.c?`same chromosome, ${f(Math.abs(r.A.p-r.B.p)/1e6)} Mb apart`:'inter-chromosomal'}${r.type?' · '+r.type:''}</text>`;
+  s+=`<text x="${mL}" y="${y1-24}" class="m">${r.a} · 5′ partner · ${STR[r.A.s]||'strand unknown'}</text><line x1="${mL}" x2="${W-mR}" y1="${y1}" y2="${y1}" class="intr"/>`;
+  s+=sA>0?piece(g,y1,.1,.5,'a',1,1)+piece(g,y1,.5,.9,'a',1,.35,'R'):piece(g,y1,.1,.5,'a',-1,.35,'L')+piece(g,y1,.5,.9,'a',-1,1);
+  s+=`<text x="${mL}" y="${y2-24}" class="m">${r.b} · 3′ partner · ${STR[r.B.s]||'strand unknown'}</text><line x1="${mL}" x2="${W-mR}" y1="${y2}" y2="${y2}" class="intr"/>`;
+  s+=sB>0?piece(g,y2,.1,.5,'b',1,.35)+piece(g,y2,.5,.9,'b',1,1,'R'):piece(g,y2,.1,.5,'b',-1,1,'L')+piece(g,y2,.5,.9,'b',-1,.35);
+  s+=`<line x1="${g(.5)}" x2="${g(.5)}" y1="${y1-16}" y2="${y1+16}" style="stroke:var(--j);stroke-width:3"/><line x1="${g(.5)}" x2="${g(.5)}" y1="${y2-16}" y2="${y2+16}" style="stroke:var(--j);stroke-width:3"/><text x="${f(+g(.5)+8)}" y="${y1+30}" class="mono" style="font-family:var(--mono)">${r.abp}</text><text x="${f(+g(.5)+8)}" y="${y2+30}" style="font-family:var(--mono)">${r.bbp}</text>`;
+  s+=`<path d="M${g(.5)},${y1+18} C${f(+g(.5)-60)},${y1+50} ${f(+g(.5)-60)},${y2-50} ${g(.5)},${y2-18}" class="arc" style="stroke-dasharray:4 3"/><text x="${f(+g(.5)-56)}" y="${(y1+y2)/2+4}" text-anchor="end" class="b">${fmt(r.reads)} reads</text>`;
+  s+=`<text x="${mL}" y="${y3-24}" class="b">Fusion transcript, drawn 5′→3′</text>${piece(g,y3,.15,.5,'a',1,1)}${piece(g,y3,.5,.85,'b',1,1,'R')}<line x1="${g(.5)}" x2="${g(.5)}" y1="${y3-16}" y2="${y3+16}" style="stroke:var(--j);stroke-width:3"/><text x="${g(.32)}" y="${y3+30}" text-anchor="middle" class="m">${r.a}</text><text x="${g(.68)}" y="${y3+30}" text-anchor="middle" class="m">${r.b}</text>`;
+  return s+`<text x="${mL}" y="${H-10}" class="m">Faded parts are not in the fusion. Exons, isoforms, protein and read views need the reads (BAM) and a gene annotation (GTF) next to the caller output.</text>`;
+}
+
+function draw(){
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W)return;
+  svg.setAttribute('class',(flipped?'flipped ':'')+(on?'on':''));
+  if(mode==='import'){svg.innerHTML=callSVG(W,H);return}
+  svg.innerHTML=view==='map'?(mstyle==='metro'?metroSVG(W,H):mapSVG(W,H)):view==='reads'?readsSVG(W,H):view==='protein'?protSVG(W,H):genSVG(W,H);
+}
+
+function drawExpr(){
+  const el=$('#fx'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const nA=A.ex.length,nB=B.ex.length,mx=Math.max(1,...covA,...covB),gp=34,inner=W-44-4-gp,Wa=44+inner*nA/(nA+nB),Wb=inner*nB/(nA+nB)+4;
+  const bwA=(Wa-48)/nA,bwB=(Wb-4)/nB,lbl=(n,bw,p)=>bw>=17||n%2===1?p+n:'';
+  const dA=covA.slice(1).map((v,i)=>({l:lbl(i+1,bwA,''),v,c:i+1<=aMax?'var(--a)':mix('a',30),t:`${Fu.a} exon ${i+1}`}));
+  const dB=covB.slice(1).map((v,i)=>({l:lbl(i+1,bwB,B.novel?'r':''),v,c:i+1>=bMin?'var(--b)':mix('b',30),t:B.novel?`read-derived exon r${i+1}`:`${Fu.b} exon ${i+1}`}));
+  const P=bars(Wa,H,dA,{max:mx,mL:44,xl:`${Fu.a} exon`,mB:34}),Q=bars(Wb,H,dB,{max:mx,mL:4,noY:true,xl:B.novel?'read-derived exon':`${Fu.b} exon`,mB:34});
+  const xa=f(44+aMax*P.bw),xb=f(Wa+gp+4+(bMin-1)*Q.bw);
+  el.firstElementChild.innerHTML=`<text x="12" y="${(H-34)/2}" transform="rotate(-90 12 ${(H-34)/2})" text-anchor="middle" class="m">Reads</text>`+P.s+`<g transform="translate(${f(Wa+gp)},0)">${Q.s}</g><line x1="${xa}" x2="${xa}" y1="4" y2="${H-34}" class="jl"/><text x="${f(+xa+5)}" y="16" class="m">fusion ends</text>`+(bMin>1?`<line x1="${xb}" x2="${xb}" y1="4" y2="${H-34}" class="jl"/><text x="${f(+xb-5)}" y="16" text-anchor="end" class="m">fusion starts</text>`:'');
+}
+
+function drawQC(){
+  const e1=$('#fq1'),e2=$('#fq2');
+  if(e1.clientWidth){const d=Object.entries(hist).sort((p,q)=>p[0]-q[0]).map(([o,n])=>({l:o>0?'+'+o:o,v:n,c:+o===0?'var(--j)':'var(--mut)',t:`offset ${o} nt`}));e1.firstElementChild.innerHTML=bars(e1.clientWidth,e1.clientHeight,d,{xl:'Offset from the consensus junction (nt)'}).s}
+  if(e2.clientWidth){const bs=[];for(let b=0;b<3500;b+=250)bs.push({l:b%1000===0?String(b/1000)+(b?'k':''):'',v:reads.filter(r=>r.len>=b&&r.len<b+250).length,c:'var(--mut)',t:`${b}–${b+249} nt`});e2.firstElementChild.innerHTML=bars(e2.clientWidth,e2.clientHeight,bs,{xl:'Aligned length (nt)'}).s}
+}
+
+const fpm=s=>total(s)/s.lib;
+function drawCmp(){
+  const el=$('#fc'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const mL=50,mR=10,mT=10,mB=34,mx=Math.max(1,...SAMPLES.map(fpm)),st=step(mx),ym=Math.ceil(mx/st)*st,Y=v=>f(H-mB-v/ym*(H-mB-mT)),bw=(W-mL-mR)/GR.length;
+  let s=`<text x="12" y="${(H-mB)/2}" transform="rotate(-90 12 ${(H-mB)/2})" text-anchor="middle" class="m">Fusion reads per million</text>`+yAxis(mL,W-mR,Y,ym,st)+`<line x1="${mL}" x2="${W-mR}" y1="${H-mB}" y2="${H-mB}" class="ax"/>`;
+  GR.forEach(([g,d],gi)=>{
+    const ss=SAMPLES.filter(x=>x.grp===g),cx=mL+bw*(gi+.5),mean=ss.reduce((a,x)=>a+fpm(x),0)/ss.length;
+    s+=`<text x="${f(cx)}" y="${H-mB+15}" text-anchor="middle" class="b">${g} (n = ${ss.length})</text><text x="${f(cx)}" y="${H-3}" text-anchor="middle" class="m">${d}</text>`;
+    s+=`<line x1="${f(cx-bw*.28)}" x2="${f(cx+bw*.28)}" y1="${Y(mean)}" y2="${Y(mean)}" style="stroke:var(--mut);stroke-width:2"/>`;
+    ss.forEach((x,i)=>{const dx=(i-(ss.length-1)/2)*30,v=fpm(x),cur=x.id===smp.id;s+=`<g class="dot" data-s="${x.id}"><title>${x.id}: ${f(v)} per million</title><circle cx="${f(cx+dx)}" cy="${Y(v)}" r="${cur?7:5}" style="fill:${g==='Control'?'var(--bg)':'var(--ink)'};stroke:var(--ink);stroke-width:${cur?3:1.5}"/><text x="${f(cx+dx+10)}" y="${f(+Y(v)+4)}" class="${cur?'b':'m'}">${x.id}</text></g>`});
+  });
+  el.firstElementChild.innerHTML=s;
+}
+
+let pairT=0;
+const ro=new ResizeObserver(es=>{for(const e of es){const id=e.target.id;if(id==='fig')draw();else if(id==='fx')drawExpr();else if(id==='fc')drawCmp();else if(id==='cl'||id==='cr'){cancelAnimationFrame(pairT);pairT=requestAnimationFrame(drawPair)}else drawQC()}});
+[fig,$('#fx'),$('#fc'),$('#fq1'),$('#fq2'),$('#cl'),$('#cr')].forEach(e=>ro.observe(e));
+
+const CODE='FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG',NT='TCAG';
+const tr=c=>CODE[16*NT.indexOf(c[0])+4*NT.indexOf(c[1])+NT.indexOf(c[2])];
+function seq(){
+  const iso=isoOf(sel),q=Fu.seq[iso.id],nts=[...q.a].map(n=>[n,'a']).concat([...q.b].map(n=>[n,'b'])),ja=q.a.length,inF=ja%3===0;
+  let h='<div class="sl"><span>nt</span><span>aa</span><span>residue</span></div>';
+  for(let i=0;i+3<=nts.length;i+=3){
+    const cd=nts.slice(i,i+3),ci=i/3,aa=tr(cd.map(x=>x[0]).join('')),gs=new Set(cd.map(x=>x[1])),fs=!inF&&i>=ja-ja%3;
+    let nt='';cd.forEach((x,p)=>{if(i+p===ja&&p>0)nt+='<i class="jm"></i>';nt+=`<span class="g${x[1]}">${x[0]}</span>`});
+    let rn='';
+    if(!fs&&gs.has('a')&&!gs.has('b')&&(ci===0||i+3===ja))rn=String(q.aFirst+ci);
+    if(inF&&q.bFirst&&i===ja)rn=String(q.bFirst);
+    if(inF&&q.bFirst&&i+3===nts.length)rn=String(q.bFirst+(i-ja)/3);
+    if(fs&&i===ja-ja%3)rn='fs';
+    if(inF&&!q.bFirst&&i===ja)rn='novel';
+    h+=`<div class="cd ${fs?'fs':gs.has('a')?'ea':'eb'}${i===ja?' jl':''}"><span class="nt">${nt}</span><span class="aa">${aa==='*'?'Stop':aa}</span><span class="rn">${rn}</span></div>`;
+  }
+  $('#seq').innerHTML=h;$('#jiso').textContent=iso.id;$('#seqcap').textContent=Fu.seqcap[iso.id];
+}
+
+function caption(){
+  const iso=isoOf(sel);let t,b;
+  if(mode==='import'){const r=IMP.rows[impSel];t=`Imported call from ${IMP.name}. ${r.a} (5′, ${STR[r.A.s]||'strand unknown'}) is joined to ${r.b} (3′, ${STR[r.B.s]||'strand unknown'}) at ${r.abp} → ${r.bbp}, supported by ${fmt(r.reads)} reads${r.frame?`; reading frame reported as ${r.frame}`:''}. The caller output alone gives the junction and support; loading the reads and an annotation would fill in the other panels.`;b=''}
+  else if(view==='genome'){t=Fu.capG[flipped?1:0];b=A.chr===B.chr?(flipped?'Undo the inversion':'Play the inversion'):(flipped?'Hide the fusion transcript':'Show the fusion transcript')}
+  else if(view==='map'&&mstyle==='metro'){t=`Metro map. Exons are stations and each isoform is a line, as thick as its read count. Every line leaves ${Fu.a} and changes to the 3′ partner at the amber junction. Hops over a station are skipped exons; a bar is a stop codon, after which the line is dotted.${B.novel?' Dashed stations were assembled from the reads because the region has no annotation.':''} Switch to Sashimi for coverage and true exon sizes.`;b='Show the reads'}
+  else if(view==='map'){t=`Transcript structure. Top: long-read coverage along the fusion transcript, with splice-junction arcs labelled by read count (sashimi plot). Middle: ${B.novel?'reference exons for '+Fu.a+' and exons assembled from the reads for the unannotated 3′ partner (dashed)':'reference exons'}. Bottom: the fusion isoforms in this sample as exon models.`;b='Show the reads'}
+  else if(view==='reads'){t='Read alignments. Each row is one cDNA molecule, grouped by isoform and sorted by start, so isoforms are observed directly rather than inferred. Thin lines join across skipped exons, dark ticks are mismatches and indels (about 4% error), and shorter rows are 5′-truncated molecules.';b='Show the protein'}
+  else{
+    if(iso.frame==='fs'){t=`Protein. Isoform ${iso.id} is out of frame after the junction and stops ${iso.tail} residues into ${Fu.b} sequence. It has no kinase domain, cannot drive signalling, and its mRNA is a likely target of nonsense-mediated decay.`;b=''}
+    else if(iso.frame==='novel'){t=`Protein. Isoform ${iso.id} keeps ${Fu.a} residues 1–${iso.aRes}, including the kinesin motor domain and part of the coiled coil, then reads into unannotated sequence for ${iso.tail} residues before a stop codon. The cargo-binding tail of ${Fu.a} is lost.`;b=''}
+    else if(on){t="Mechanism. EML4's coiled coil (trimerisation domain) clusters the fusion protein, so its kinase domains trans-autophosphorylate (P) without ligand. Constitutive ALK activity drives MAPK, PI3K–AKT and JAK–STAT3 signalling, and is the target of ALK inhibitors.";b='Hide mechanism'}
+    else{t=`Protein. Isoform ${iso.id} keeps ${Fu.a} residues 1–${iso.aRes} and ${Fu.b} residues ${iso.bFrom}–${fmt(B.len)}, including the whole tyrosine kinase domain. The extracellular region and transmembrane helix of ${Fu.b} are lost, so the kinase is cytoplasmic and ligand-independent.`;b=Fu.mech?'Show mechanism':''}
+  }
+  $('#cap').textContent=t;const a=$('#act');a.textContent=b;a.hidden=!b;
+}
+
+function list(){
+  $('#isos').innerHTML=ISO.map(i=>`<button class="iso" type="button" data-iso="${i.id}" aria-pressed="${i.id===sel}"${i.n?'':' disabled'}><span class="tag">${i.id}</span><span><b>${i.name}</b> <span class="d">${i.desc}</span></span><span class="n">${i.n} reads · ${F?Math.round(i.n/F*100):0}%</span><span class="bar"><i style="width:${F?f(i.n/F*100):0}%"></i></span><span class="n fr${i.frame==='in'?'':' no'}">${FR[i.frame][0].toUpperCase()+FR[i.frame].slice(1)} · ${fmt(i.aa)} aa · ${i.note}</span></button>`).join('');
+}
+
+const SUM=()=>{const pa=Math.round(F/(F+(smp.wt[Fu.a]||0))*100),pb=B.novel?100:Math.round(F/(F+(smp.wt[Fu.b]||0))*100);return [['Sample',`${smp.id} · ${smp.grp}`],['Fusion',Fu.title],['Variant',Fu.variant],['5′ partner',`${Fu.a} · ${A.band} · ${STR[A.strand]} · ${A.tx}`],['3′ partner',B.novel?`unannotated · ${B.band} · ${STR[B.strand]}`:`${Fu.b} · ${B.band} · ${STR[B.strand]} · ${B.tx}`],['Junction (GRCh37)',Fu.junction],['Junction type',Fu.jtype],['Genomic event',Fu.event],['Reading frame',ISO.map(i=>`${i.id} ${FR[i.frame]}`).join(' · ')],['Fusion reads',`${F} (${ISO.map(i=>i.id+' '+i.n).join(' · ')})`],['Per million reads',(F/smp.lib).toFixed(1)],['Fraction fused',B.novel?`${Fu.a} ${pa}% · 3′ partner 100% (no wild-type expression)`:`${Fu.b} ${pb}% · ${Fu.a} ${pa}%`]]};
+
+function report(){
+  $('#title').innerHTML=`${Fu.title} <span class="v">${Fu.variant}</span>`;
+  $('#chips').innerHTML=Fu.chips.map(([c,t])=>`<li class="${c}">${t}</li>`).join('')+'<li class="warn">Simulated data</li>';
+  $('#junc').textContent=Fu.junction;
+  $('#legend').innerHTML=`<span><i style="background:var(--a)"></i>${Fu.a} (5′ partner)</span><span><i style="background:var(--b)"></i>${bName()} (3′ partner)</span><span><i style="background:var(--j)"></i>fusion junction</span><span>Click an isoform anywhere to select it in every panel</span>`;
+  $('#sum').innerHTML=SUM().map(([k,v])=>`<tr><th>${k}</th><td${/chr\d|NM_/.test(v)?' class="mono"':''}>${v}</td></tr>`).join('');
+  const m5=med(reads.map(r=>r.a5)),m3=med(reads.map(r=>r.a3)),ctl=SAMPLES.filter(s=>s.grp==='Control'),others=SAMPLES.filter(s=>s.grp!=='Control'),det=others.filter(s=>total(s)>0).length,nIso=ISO.filter(i=>i.n).length;
+  const CH=[...Fu.checks,['p',`${exact}% of reads share the exact junction; the rest are within ±4 nt, consistent with Nanopore error`],['p',`Long anchors on both sides: median ${fmt(m5)} nt in ${Fu.a}, ${fmt(m3)} nt in the 3′ partner`],[nIso>1?'p':'i',`Seen in ${nIso} independent isoform${nIso>1?'s':''} in this sample`],[ctl.every(s=>!total(s))?'p':'i',`Absent from all ${ctl.length} control samples`],['i',`Detected in ${det} of ${others.length} tumour and treated samples`]];
+  $('#checks').innerHTML=CH.map(([s,t])=>`<li><span class="st ${s}">${s==='p'?'Pass':'Note'}</span><span>${t}</span></li>`).join('');
+  $('#qc').innerHTML=[['Fusion reads',F],['Median aligned length',fmt(med(reads.map(r=>r.len)))+' nt'],['Median read identity',med(reads.map(r=>r.idn)).toFixed(1)+'%'],[`Reads reaching ${Fu.a} exon 1`,Math.round(reads.filter(r=>r.s<30).length/F*100)+'%'],['Reads at exact junction',exact+'%']].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const cin=covB.slice(bMin),cout=covB.slice(1,bMin);
+  $('#fxcap').textContent=B.novel
+    ?`Reads covering each exon, fusion and wild-type alleles together; dark bars are inside the fusion. ${Fu.a} coverage drops after exon 16 because only the wild-type allele continues. The read-derived exons r1–r3 are covered only by fusion reads: the region is silent in every control sample, so all its expression comes from the fusion.`
+    :`Reads covering each exon, fusion and wild-type alleles together; dark bars are inside the fusion. ${Fu.b} exons ${bMin}–${B.ex.length} have about ${Math.round(med(cin)/Math.max(1,med(cout)))}× the coverage of exons 1–${bMin-1} (median ${med(cin)} vs ${med(cout)} reads). This 5′/3′ imbalance is the signature expression-based ${Fu.b} assays look for, and supports the fusion independently of junction reads.`;
+  $('#clin').innerHTML=Fu.clin;
+  const det2=g=>{const ss=SAMPLES.filter(s=>s.grp===g);return `${ss.filter(s=>total(s)>0).length}/${ss.length}`},mean=g=>{const ss=SAMPLES.filter(s=>s.grp===g);return ss.reduce((a,s)=>a+fpm(s),0)/ss.length};
+  const mt=mean('Tumour'),mr=mean('Treated');
+  $('#fccap').textContent=`${Fu.title} is detected in ${det2('Tumour')} untreated tumours, ${det2('Treated')} treated tumours and ${det2('Control')} controls. Mean ${f(mt)} reads per million in untreated tumours vs ${f(mr)} on treatment${mr>0?` (${f(mt/mr)}× lower)`:''}. Grey lines are group means.`;
+  const ids=Fu.iso.map(i=>i.id),op=[1,.55,.25];
+  $('#cmp').innerHTML=`<thead><tr><th>Sample</th><th>Group</th><th>Fusion reads</th><th>Per million</th><th>Isoform mix (${ids.join(' / ')})</th><th>${B.novel?'3′ partner':Fu.b+' fused'}</th></tr></thead><tbody>`+SAMPLES.map(s=>{const t=total(s),c=s.c[fid]||{},pb=B.novel?(t?'fusion only':'—'):(t?Math.round(t/(t+(s.wt[Fu.b]||0))*100)+'%':'—');return `<tr data-s="${s.id}" class="${s.id===smp.id?'cur':''}${t?'':' dis'}"${t?' tabindex="0"':''}><td><b>${s.id}</b></td><td>${s.grp}</td><td class="n">${t}</td><td class="n">${f(t/s.lib)}</td><td>${t?`<span class="mixb">${ids.map((id,i)=>`<i style="width:${f((c[id]||0)/t*100)}%;opacity:${op[i]}" title="${id}: ${c[id]||0}"></i>`).join('')}</span>`:'<span class="n">no fusion reads</span>'}</td><td class="n">${pb}</td></tr>`}).join('')+'</tbody>';
+}
+
+function selects(){
+  if(mode==='import'){
+    const ss=[...new Set(IMP.rows.map(r=>r.sample||IMP.name))];
+    $('#selS').innerHTML=ss.map(x=>`<option${x===impSample?' selected':''}>${x}</option>`).join('');
+    $('#selF').innerHTML=IMP.rows.map((r,i)=>[r,i]).filter(([r])=>(r.sample||IMP.name)===impSample).map(([r,i])=>`<option value="${i}"${i===impSel?' selected':''}>${r.a}::${r.b} · ${fmt(r.reads)} reads</option>`).join('');
+    return;
+  }
+  const has=s=>DEMO.some(r=>r.sample===s.id);
+  $('#selS').innerHTML=SAMPLES.map(s=>`<option value="${s.id}"${has(s)?'':' disabled'}${s===smp?' selected':''}>${s.id} · ${s.grp}${has(s)?'':' (no fusion calls)'}</option>`).join('');
+  const g=new Map();for(const r of DEMO.filter(r=>r.sample===smp.id)){const k=NAMEMAP[r.name],o=g.get(k)||{n:0,j:0};o.n+=r.reads;o.j++;g.set(k,o)}
+  $('#selF').innerHTML=[...g].sort((p,q)=>q[1].n-p[1].n).map(([k,o])=>`<option value="${k}"${k===fid?' selected':''}>${FUS[k].title} · ${o.n} reads${o.j>1?` · ${o.j} junctions`:''}</option>`).join('');
+}
+function callsTable(){
+  let rows,cur;
+  if(mode==='import'){rows=IMP.rows.map((r,i)=>({...r,key:i})).filter(r=>(r.sample||IMP.name)===impSample);cur=r=>r.key===impSel}
+  else{rows=DEMO.filter(r=>r.sample===smp.id).map(r=>({...r,key:NAMEMAP[r.name]}));cur=r=>r.key===fid}
+  $('#callh').textContent=`Fusion calls · ${mode==='import'?impSample:smp.id} · ${rows.length}`;
+  $('#calls').innerHTML='<thead><tr><th>Fusion</th><th>Junction</th><th>Reads</th></tr></thead><tbody>'+rows.map(r=>`<tr data-c="${r.key}" class="${cur(r)?'cur':''}" tabindex="0"><td><b>${r.a}::${r.b}</b>${r.type?`<br><span class="d">${r.type}</span>`:''}</td><td class="mono">${r.abp}<br>${r.bbp}</td><td class="n">${fmt(r.reads)}</td></tr>`).join('')+'</tbody>';
+}
+function srcLine(){
+  if(mode==='import'){$('#srcl').innerHTML=`Showing <b>${IMP.name}</b> · ${IMP.fmt} format · ${IMP.rows.length} calls`;$('#srcpre').textContent=IMP.text.slice(0,20000);$('#demo').hidden=false}
+  else{$('#srcl').innerHTML=`Calls parsed from <b>fusion_predictions.tsv</b> · CTAT-LR-Fusion format, simulated, merged across ${SAMPLES.length} samples · STAR-Fusion, JAFFAL and Arriba files also load`;$('#srcpre').textContent=DEMO_TSV;$('#demo').hidden=true}
+}
+function refreshImport(){
+  document.body.classList.add('lite');
+  const r=IMP.rows[impSel];
+  $('#title').innerHTML=`${r.a}::${r.b} <span class="v">imported call</span>`;
+  $('#chips').innerHTML=[r.frame?`<li class="${/^(in.?frame|inframe)$/i.test(r.frame)?'ok':''}">Frame: ${r.frame}</li>`:'',r.type?`<li>${r.type}</li>`:'','<li class="warn">Imported call</li>'].join('');
+  $('#junc').textContent=`${r.abp} → ${r.bbp}`.replace(/&amp;/g,'&');
+  $('#legend').innerHTML=`<span><i style="background:var(--a)"></i>${r.a} (5′ partner)</span><span><i style="background:var(--b)"></i>${r.b} (3′ partner)</span><span><i style="background:var(--j)"></i>junction</span>`;
+  $('#sum').innerHTML=[['File',IMP.name],['Format',IMP.fmt],['Sample',r.sample||'—'],['Fusion',`${r.a}::${r.b}`],['5′ breakpoint',r.abp],['3′ breakpoint',r.bbp],['Supporting reads',fmt(r.reads)],['Reading frame',r.frame||'not reported'],['Type',r.type||'—']].map(([k,v])=>`<tr><th>${k}</th><td${/^chr/.test(v)?' class="mono"':''}>${v}</td></tr>`).join('');
+  selects();callsTable();srcLine();caption();draw();
+}
+function withSample(s,id,fn){const keep=smp,ku=uid;smp=s;uid=id;load();const out=fn();smp=keep;uid=ku;load();return out}
+function stats(){const pa=F/(F+(smp.wt[Fu.a]||0)),pb=B.novel?1:F/(F+(smp.wt[Fu.b]||0));return {grp:smp.grp,F,pm:F/smp.lib,iso:Object.fromEntries(ISO.map(i=>[i.id,F?i.n/F:0])),pb,len:med(reads.map(r=>r.len)),ex:exact}}
+function drawPair(){
+  if(mode==='import')return;
+  const ok=SAMPLES.filter(s=>total(s)>0);
+  if(!ok.some(s=>s.id===cmpL))cmpL=smp.id;
+  if(!ok.some(s=>s.id===cmpR)||cmpR===cmpL)cmpR=(ok.find(s=>s.grp!==SAMPLES.find(x=>x.id===cmpL).grp)||ok.find(s=>s.id!==cmpL)||ok[0]).id;
+  $('#cmpL').innerHTML=ok.map(s=>`<option value="${s.id}"${s.id===cmpL?' selected':''}>${s.id} · ${s.grp}</option>`).join('');
+  $('#cmpR').innerHTML=ok.map(s=>`<option value="${s.id}"${s.id===cmpR?' selected':''}>${s.id} · ${s.grp}</option>`).join('');
+  for(const b of document.querySelectorAll('#cmpV button'))b.setAttribute('aria-pressed',b.dataset.c===cmpV);
+  const st={};
+  for(const [id,sid] of [['cl',cmpL],['cr',cmpR]]){
+    const el=$('#'+id),W=el.clientWidth,H=el.clientHeight,s=SAMPLES.find(x=>x.id===sid);
+    withSample(s,id,()=>{st[id]=stats();if(W)el.firstElementChild.innerHTML=cmpV==='metro'?metroSVG(W,H):cmpV==='sashimi'?mapSVG(W,H):readsSVG(W,H)});
+    $('#'+(id==='cl'?'cLh':'cRh')).textContent=`${sid} · ${s.grp} · ${st[id].F} fusion reads`;
+  }
+  const a=st.cl,b=st.cr,pc=x=>Math.round(x*100)+'%',pp=(x,y)=>{const d=Math.round((y-x)*100);return `<span class="${d>0?'up':d<0?'down':''}">${d>0?'+':''}${d} pts</span>`},fold=(x,y)=>x&&y?`<span class="${y>x?'up':y<x?'down':''}">${y>=x?f(y/x)+'× higher':f(x/y)+'× lower'}</span>`:'—';
+  const rows=[['Group',a.grp,b.grp,''],['Fusion reads',a.F,b.F,fold(a.F,b.F)],['Per million reads',f(a.pm),f(b.pm),fold(a.pm,b.pm)],...Fu.iso.map(i=>[`Isoform ${i.id} share (${i.name})`,pc(a.iso[i.id]),pc(b.iso[i.id]),pp(a.iso[i.id],b.iso[i.id])]),[B.novel?'3′ partner from fusion':`${Fu.b} RNA that is fused`,pc(a.pb),pc(b.pb),pp(a.pb,b.pb)],['Median aligned length (nt)',fmt(a.len),fmt(b.len),''],['Reads at exact junction',a.ex+'%',b.ex+'%','']];
+  $('#cdiff').innerHTML=`<thead><tr><th>${Fu.title}</th><th>${cmpL}</th><th>${cmpR}</th><th>${cmpR} vs ${cmpL}</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join('')+'</tbody>';
+}
+
+function refresh(){
+  load();
+  if(!isoOf(sel)||!isoOf(sel).n)sel=ISO.find(i=>i.n).id;
+  if(isoOf(sel).frame!=='in')on=false;
+  selects();list();seq();report();caption();draw();drawExpr();drawQC();drawCmp();srcLine();callsTable();drawPair();
+}
+function setSample(id){const s=SAMPLES.find(x=>x.id===id);if(!s||!Object.keys(s.c).length)return;smp=s;if(!s.c[fid])fid=Object.keys(s.c)[0];flipped=false;refresh()}
+function select(id){sel=id;if(isoOf(id).frame!=='in')on=false;list();draw();caption();seq();drawPair()}
+function setView(v){
+  if(!VIEWS.includes(v))v='map';
+  const changed=v!==view;view=v;
+  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);
+  $('#mst').style.display=v==='map'?'':'none';
+  for(const b of document.querySelectorAll('#mst button'))b.setAttribute('aria-pressed',b.dataset.m===mstyle);
+  draw();caption();
+  if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)svg.animate([{opacity:0},{opacity:1}],{duration:200});
+  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+}
+
+// ---------- export ----------
+function svgText(el){
+  const root=document.documentElement,prev=root.getAttribute('data-theme');root.setAttribute('data-theme','light');
+  const cl=el.cloneNode(true),src=el.querySelectorAll('*'),dst=cl.querySelectorAll('*');
+  const PR=['fill','stroke','stroke-width','stroke-dasharray','opacity','font-family','font-size','font-weight','paint-order','stroke-linecap','stroke-linejoin'];
+  src.forEach((e,i)=>{const cs=getComputedStyle(e);let st=PR.map(p=>`${p}:${cs.getPropertyValue(p)}`).join(';');if(cs.transform!=='none')st+=`;transform:${cs.transform};transform-origin:${cs.transformOrigin}`;dst[i].setAttribute('style',st)});
+  const W=el.clientWidth,H=el.clientHeight;
+  cl.setAttribute('xmlns','http://www.w3.org/2000/svg');cl.setAttribute('width',W);cl.setAttribute('height',H);cl.setAttribute('viewBox',`0 0 ${W} ${H}`);cl.removeAttribute('class');
+  cl.insertAdjacentHTML('afterbegin',`<rect width="${W}" height="${H}" fill="#ffffff"/>`);
+  if(prev===null)root.removeAttribute('data-theme');else root.setAttribute('data-theme',prev);
+  return cl.outerHTML;
+}
+async function png(txt,W,H){
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(txt);await img.decode();
+  const cv=document.createElement('canvas');cv.width=W*3;cv.height=H*3;const cx=cv.getContext('2d');cx.scale(3,3);cx.drawImage(img,0,0,W,H);
+  return new Promise(r=>cv.toBlob(r,'image/png'));
+}
+async function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function flash(btn,t){const o=btn.textContent;btn.textContent=t;setTimeout(()=>btn.textContent=o,1600)}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.exp button');if(!b)return;
+  const t=b.parentElement.dataset.t,el=t==='fig'?svg:$('#'+t+' svg'),W=el.clientWidth,H=el.clientHeight;
+  const name=(mode==='import'?`${IMP.rows[impSel].a}--${IMP.rows[impSel].b}_call`:t==='cl'||t==='cr'?`${fid}_${t==='cl'?cmpL:cmpR}_${cmpV}`:`${fid}_${smp.id}_${t==='fig'?(view==='map'?mstyle:view):t==='fx'?'exon-expression':'samples'}`).replace(/[^A-Za-z0-9_-]+/g,'_');
+  try{
+    const txt=svgText(el);
+    if(b.dataset.k==='svg'){await save(new Blob([txt],{type:'image/svg+xml'}),name+'.svg');flash(b,'Saved')}
+    else{const blob=await png(txt,W,H);if(b.dataset.k==='png'){await save(blob,name+'.png');flash(b,'Saved')}else{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);flash(b,'Copied')}}
+  }catch(err){flash(b,err&&err.code==='declined'?'Cancelled':err&&err.code==='rate_limited'?'Try again':'Not available here')}
+});
+$('#cptsv').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText([...$('#sum').querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>c.textContent).join('\t')).join('\n'));flash(b,'Copied')}catch{flash(b,'Copy failed')}});
+
+// ---------- events ----------
+$('#isos').addEventListener('click',e=>{const b=e.target.closest('[data-iso]');if(b&&!b.disabled)select(b.dataset.iso)});
+svg.addEventListener('click',e=>{const b=e.target.closest('[data-iso]');if(b)select(b.dataset.iso)});
+$('#fc').addEventListener('click',e=>{const d=e.target.closest('[data-s]');if(d)setSample(d.dataset.s)});
+$('#cmp').addEventListener('click',e=>{const r=e.target.closest('tr[data-s]');if(r)setSample(r.dataset.s)});
+$('#cmp').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-s]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setSample(r.dataset.s)}});
+$('#selS').addEventListener('change',e=>{if(mode==='import'){impSample=e.target.value;impSel=IMP.rows.findIndex(r=>(r.sample||IMP.name)===impSample);refreshImport()}else setSample(e.target.value)});
+$('#selF').addEventListener('change',e=>{if(mode==='import'){impSel=+e.target.value;refreshImport()}else{fid=e.target.value;flipped=false;refresh()}});
+const pickCall=tr=>{if(!tr)return;if(mode==='import'){impSel=+tr.dataset.c;refreshImport()}else{fid=tr.dataset.c;flipped=false;refresh()}};
+$('#calls').addEventListener('click',e=>pickCall(e.target.closest('tr[data-c]')));
+$('#calls').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickCall(e.target.closest('tr[data-c]'))}});
+$('#mst').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mstyle=b.dataset.m;for(const x of document.querySelectorAll('#mst button'))x.setAttribute('aria-pressed',x===b);draw();caption()});
+$('#cmpV').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cmpV=b.dataset.c;drawPair()}});
+$('#cmpL').addEventListener('change',e=>{cmpL=e.target.value;drawPair()});
+$('#cmpR').addEventListener('change',e=>{cmpR=e.target.value;drawPair()});
+for(const id of ['#cl','#cr'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-iso]');if(b&&isoOf(b.dataset.iso))select(b.dataset.iso)});
+$('#file').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;const text=await fl.text();e.target.value='';try{const p=parseCalls(text);if(!p.rows.length)throw new Error('no rows');IMP={name:esc(fl.name),text,fmt:p.fmt,rows:p.rows};mode='import';impSel=0;impSample=IMP.rows[0].sample||IMP.name;refreshImport()}catch(err){$('#srcl').innerHTML=`<span class="err">Could not read ${esc(fl.name)}: expected CTAT-LR-Fusion, STAR-Fusion, JAFFAL or Arriba output.</span>`}});
+$('#demo').addEventListener('click',()=>{mode='demo';document.body.classList.remove('lite');refresh();setView(view)});
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
+$('#act').addEventListener('click',()=>{
+  if(view==='map')setView('reads');
+  else if(view==='reads')setView('protein');
+  else if(view==='protein'){on=!on;svg.classList.toggle('on',on);caption()}
+  else{flipped=!flipped;svg.classList.toggle('flipped',flipped);caption()}
+});
+window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select,tr')||e.altKey||e.ctrlKey||e.metaKey)return;
+  const i=VIEWS.indexOf(view);
+  if(e.key==='ArrowRight'&&i<VIEWS.length-1)setView(VIEWS[i+1]);
+  if(e.key==='ArrowLeft'&&i>0)setView(VIEWS[i-1]);
+});
+refresh();
+setView(location.hash.slice(1)||'map');
+}
+</script>
+</body>
+</html>

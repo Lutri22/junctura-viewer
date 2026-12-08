@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 72" width="390" height="72" role="img" aria-label="Junctura Viewer">
+  <title>Junctura Viewer</title>
+  <g transform="translate(4 6) scale(1.25)">
+    <rect width="48" height="48" rx="11" fill="#1b1f24"/>
+    <path d="M8 15.5H15.5C21.5 15.5 21 24 24 24" fill="none" stroke="#8db4e2" stroke-width="5" stroke-linecap="round"/>
+    <path d="M24 24C27 24 26.5 32.5 32.5 32.5H40" fill="none" stroke="#f0a693" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="24" cy="24" r="5" fill="#f2c45a" stroke="#1b1f24" stroke-width="2.5"/>
+  </g>
+  <text x="80" y="42" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="38" letter-spacing="-0.5" fill="#1b1f24"><tspan font-weight="650">junctura</tspan><tspan font-weight="400" fill="#5d646e"> viewer</tspan></text>
+  <text x="81" y="62" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#5d646e">gene fusions, explained</text>
+</svg>

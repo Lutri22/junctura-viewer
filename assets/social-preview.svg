@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <rect width="1280" height="640" fill="#f7f8fa"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 470H420C540 470 560 560 680 560H1280" stroke="#f0a693" stroke-width="14" opacity=".35"/>
+    <path d="M0 420H470C590 420 600 500 720 500H1280" stroke="#8db4e2" stroke-width="10" opacity=".35"/>
+  </g>
+  <g transform="translate(96 150) scale(4.2)">
+    <rect width="48" height="48" rx="11" fill="#1b1f24"/>
+    <path d="M8 15.5H15.5C21.5 15.5 21 24 24 24" fill="none" stroke="#8db4e2" stroke-width="5" stroke-linecap="round"/>
+    <path d="M24 24C27 24 26.5 32.5 32.5 32.5H40" fill="none" stroke="#f0a693" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="24" cy="24" r="5" fill="#f2c45a" stroke="#1b1f24" stroke-width="2.5"/>
+  </g>
+  <g font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" fill="#1b1f24">
+    <text x="350" y="262" font-size="104" letter-spacing="-3"><tspan font-weight="700">junctura</tspan><tspan font-weight="400" fill="#5d646e"> viewer</tspan></text>
+    <text x="356" y="324" font-size="34" fill="#3c434d">Gene fusions, drawn so they explain themselves</text>
+    <text x="356" y="372" font-size="26" fill="#5d646e">Long-read isoforms · protein impact · sample comparison · MIT licensed</text>
+  </g>
+</svg>

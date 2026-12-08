@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Junctura Viewer">
+  <title>Junctura Viewer</title>
+  <rect width="48" height="48" rx="11" fill="#1b1f24"/>
+  <path d="M8 15.5H15.5C21.5 15.5 21 24 24 24" fill="none" stroke="#8db4e2" stroke-width="5" stroke-linecap="round"/>
+  <path d="M24 24C27 24 26.5 32.5 32.5 32.5H40" fill="none" stroke="#f0a693" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="24" cy="24" r="5" fill="#f2c45a" stroke="#1b1f24" stroke-width="2.5"/>
+</svg>
