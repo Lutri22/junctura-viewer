@@ -10,3 +10,10 @@ Thumbs.db
 *.fastq.gz
 *.fq.gz
 data/
+# reports and caches from tools/junctura_report.py
+.junctura-cache/
+.cache/
+report*.json
+report*.html
+junctura.json
+__pycache__/

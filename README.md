@@ -48,6 +48,10 @@ Junctura Viewer is a single HTML file with no dependencies and no build step.
 
 Your files are read by the browser on your computer. Nothing is uploaded, and the page loads nothing from other sites.
 
+### With your own reads
+
+[`tools/junctura_report.py`](tools/junctura_report.py) reads indexed BAM files, a GTF and the fusions to look at, and writes a report with the real reads, isoforms, frame, protein and per-sample counts. Open the report in the viewer, or open the HTML copy it writes. Reads can be drawn on the fusion transcript or on the genome, against the canonical transcripts or a collapsed model of all isoforms. See [docs/real-data.md](docs/real-data.md), which also has a small public test set (SG-NEx K562 and MCF7, BCR::ABL1).
+
 ## Supported caller output
 
 | Caller | File | What is read |
@@ -57,7 +61,7 @@ Your files are read by the browser on your computer. Nothing is uploaded, and th
 | [JAFFA / JAFFAL](https://github.com/Oshlack/JAFFA) | `jaffa_results.csv` | genes, breakpoints, spanning reads, frame, classification |
 | [Arriba](https://github.com/suhrig/arriba) | `fusions.tsv` | genes, breakpoints, split reads and discordant mates, frame, confidence |
 
-The format is detected from the header. Details are in [docs/input-formats.md](docs/input-formats.md). From caller output alone Junctura Viewer shows the junction, its support and a call list; exon, isoform, read and protein views need the reads and an annotation (see the roadmap).
+The format is detected from the header. Details are in [docs/input-formats.md](docs/input-formats.md). From caller output alone Junctura Viewer shows the junction, its support and a call list; exon, isoform, read and protein views need the reads and an annotation (see [docs/real-data.md](docs/real-data.md)).
 
 ## Roadmap
 
@@ -65,11 +69,13 @@ The format is detected from the header. Details are in [docs/input-formats.md](d
 - [x] Multiple samples and side-by-side comparison
 - [x] Reading CTAT-LR-Fusion, STAR-Fusion, JAFFAL and Arriba output
 - [x] SVG and PNG export
+- [x] A command-line report generator from BAM and GTF, with a sample sheet
+- [x] Frame, protein and Pfam domains from the annotation
+- [x] Reads on the genome, and a collapsed exon model of all isoforms
 - [ ] Load reads (BAM with index) and a gene annotation (GTF) in the browser
 - [ ] Isoform discovery from reads, including novel exons
-- [ ] Frame and domain annotation from the annotation and UniProt
-- [ ] A sample sheet for multi-sample studies
-- [ ] A command-line report generator for pipelines (for example a Nextflow module)
+- [ ] Consensus across callers
+- [ ] A Nextflow module for the report generator
 
 ## Contributing
 

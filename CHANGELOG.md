@@ -12,3 +12,11 @@ All notable changes to Junctura Viewer are listed here. The format follows [Keep
 - Sample comparison: abundance by group and any two samples side by side.
 - Reading CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL and Arriba output.
 - SVG and PNG export of figures.
+- `tools/junctura_report.py`: reports from indexed BAM files and a GTF, with real reads, isoforms per junction, reading frame, protein, Pfam domains and per-sample counts; opened in the viewer or written as a self-contained HTML file.
+- Reads on the genome, at true scale or with introns shortened.
+- A collapsed exon model of all isoforms, next to the canonical transcripts.
+- `tools/fetch_sgnex.sh`: a small public test set (SG-NEx K562 and MCF7, BCR::ABL1).
+
+### Fixed
+
+- JAFFA output with `GENE1::GENE2` fusion names.
