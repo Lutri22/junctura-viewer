@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "junctura-viewer"
+dynamic = ["version"]
+description = "Interactive gene fusion viewer and report generator for long-read RNA data"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Lutri22" }]
+keywords = ["gene fusion", "bioinformatics", "long-read", "nanopore", "RNA-seq", "visualization"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+dependencies = ["pysam>=0.21"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+junctura = "junctura.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Lutri22/junctura-viewer"
+Source = "https://github.com/Lutri22/junctura-viewer"
+Issues = "https://github.com/Lutri22/junctura-viewer/issues"
+Changelog = "https://github.com/Lutri22/junctura-viewer/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/junctura/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/junctura"]
+
+# app/index.html stays the one copy of the viewer; the wheel carries it
+[tool.hatch.build.targets.wheel.force-include]
+"app/index.html" = "junctura/viewer/index.html"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/", "app/index.html", "tests/", "examples/", "docs/*.md", "tools/", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

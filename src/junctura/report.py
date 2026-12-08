@@ -1,30 +1,15 @@
-#!/usr/bin/env python3
-"""junctura-report: build a Junctura Viewer dataset from aligned reads.
+"""Build a Junctura Viewer report from aligned reads.
 
-Reads a gene annotation (GTF), one or more coordinate-sorted and indexed BAM
-files with split alignments (SA tags, as written by minimap2), and the fusions
-to look at. Writes a JSON dataset with the real reads, exon structures, reading
-frame and protein for each fusion isoform, and optionally a copy of the viewer
-with the dataset embedded.
-
-  python tools/junctura_report.py --gtf genes.gtf --samples samples.tsv \
-      --fusion BCR::ABL1 --html report.html
-
-samples.tsv has a header and the columns: sample, group, bam, and optionally
-mapped_millions (reads mapped in the whole BAM; used for reads per million) and
-control (yes/no, marks control groups).
-
-Only the regions of the fusion partners are read, so sliced BAMs work.
-MIT licence. Part of Junctura Viewer.
+Reads a gene annotation (GTF), coordinate-sorted and indexed BAM files with
+split alignments (SA tags, as written by minimap2), and the fusions to look at.
+Writes a JSON report with the real reads, exon structures, reading frame and
+protein of each fusion isoform. Used by ``junctura report``.
 """
-import argparse, collections, csv, gzip, hashlib, json, pathlib, re, sys, time, urllib.request
+import collections, csv, gzip, hashlib, json, pathlib, re, sys, time, urllib.request
 
-try:
-    import pysam
-except ImportError:
-    sys.exit("junctura-report needs pysam: micromamba install -c bioconda pysam")
+import pysam
 
-VERSION = "0.1.0"
+from . import __version__ as VERSION
 CODE = {a + b + c: "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"[16 * i + 4 * j + k]
         for i, a in enumerate("TCAG") for j, b in enumerate("TCAG") for k, c in enumerate("TCAG")}
 COMP = str.maketrans("ACGTNacgtn", "TGCANtgcan")
@@ -849,8 +834,7 @@ def build(args):
     return ds
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def add_arguments(ap):
     ap.add_argument("--gtf", required=True, help="gene annotation (GTF, may be gzipped)")
     ap.add_argument("--samples", required=True, help="TSV with sample, group, bam [, mapped_millions, control, description]")
     ap.add_argument("--fusion", action="append", help="fusion to report, e.g. BCR::ABL1 (5' partner first); repeatable")
@@ -867,23 +851,16 @@ def main():
     ap.add_argument("--assay", default="long-read RNA")
     ap.add_argument("--reference", default="GRCh38")
     ap.add_argument("--footer")
-    ap.add_argument("-o", "--out", default="junctura.json", help="dataset JSON to write")
-    ap.add_argument("--html", help="also write a copy of the viewer with the dataset embedded")
-    ap.add_argument("--viewer", default=str(pathlib.Path(__file__).resolve().parent.parent / "app" / "index.html"), help="viewer to embed into")
-    args = ap.parse_args()
+    ap.add_argument("-o", "--out", default="junctura.json", help="report JSON to write")
+    ap.add_argument("--html", help="also write the viewer with the report built in")
+
+
+def run(args):
+    from .viewer import embed
     ds = build(args)
     txt = json.dumps(ds, separators=(",", ":"))
-    pathlib.Path(args.out).write_text(txt)
+    pathlib.Path(args.out).write_text(txt, encoding="utf-8")
     log(f"wrote {args.out} ({len(txt) / 1e6:.1f} MB)")
     if args.html:
-        html = pathlib.Path(args.viewer).read_text()
-        tag = '<script type="application/json" id="jdata">' + txt.replace("</", "<\\/") + "</script>\n"
-        if "<script>\n{" not in html:
-            sys.exit("viewer file not recognised")
-        html = html.replace("<script>\n{", tag + "<script>\n{", 1)
-        pathlib.Path(args.html).write_text(html)
+        pathlib.Path(args.html).write_text(embed(txt), encoding="utf-8")
         log(f"wrote {args.html}")
-
-
-if __name__ == "__main__":
-    main()

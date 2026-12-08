@@ -50,7 +50,7 @@ Your files are read by the browser on your computer. Nothing is uploaded, and th
 
 ### With your own reads
 
-[`tools/junctura_report.py`](tools/junctura_report.py) reads indexed BAM files, a GTF and the fusions to look at, and writes a report with the real reads, isoforms, frame, protein and per-sample counts. Open the report in the viewer, or open the HTML copy it writes. Reads can be drawn on the fusion transcript or on the genome, against the canonical transcripts or a collapsed model of all isoforms. See [docs/real-data.md](docs/real-data.md), which also has a small public test set (SG-NEx K562 and MCF7, BCR::ABL1).
+The `junctura` command (`pip install` this repository; it needs [pysam](https://github.com/pysam-developers/pysam)) reads indexed BAM files, a GTF and the fusions to look at, and writes a report with the real reads, isoforms, frame, protein and per-sample counts. Open the report in the viewer, or open the HTML copy it writes. Reads can be drawn on the fusion transcript or on the genome, against the canonical transcripts or a collapsed model of all isoforms. See [docs/real-data.md](docs/real-data.md), which also has a small public test set (SG-NEx K562 and MCF7, BCR::ABL1).
 
 ## Supported caller output
 

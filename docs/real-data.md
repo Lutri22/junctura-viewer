@@ -1,15 +1,23 @@
 # Reports from real reads
 
-Caller output alone gives the junction and its support. For the other views (isoforms, reads, exon expression, protein and junction sequence) Junctura Viewer needs the reads and a gene annotation. `tools/junctura_report.py` reads these and writes a report that the viewer opens.
+Caller output alone gives the junction and its support. For the other views (isoforms, reads, exon expression, protein and junction sequence) Junctura Viewer needs the reads and a gene annotation. The `junctura` command reads these and writes a report that the viewer opens.
 
-## Requirements
+## Install
 
-Python 3.9 or later with [pysam](https://github.com/pysam-developers/pysam). With micromamba or conda:
+Python 3.9 or later on Linux or macOS. pysam is easiest from bioconda, then the package from this repository:
 
 ```bash
 micromamba create -n junctura -c conda-forge -c bioconda python=3.12 pysam samtools
 micromamba activate junctura
+pip install /path/to/junctura-viewer      # or: pip install dist/junctura_viewer-*.whl
+junctura --version
 ```
+
+| Command | Does |
+| --- | --- |
+| `junctura report` | builds a report from BAM files and a GTF (options below) |
+| `junctura view [report.json] [--open]` | writes the viewer as one HTML file, with the report built in |
+| `junctura calls FILE` | lists the fusions in caller output |
 
 ## Inputs
 
@@ -27,11 +35,11 @@ micromamba activate junctura
 ## Output
 
 ```bash
-python tools/junctura_report.py --gtf genes.gtf --samples samples.tsv --fusion BCR::ABL1 \
+junctura report --gtf genes.gtf --samples samples.tsv --fusion BCR::ABL1 \
     --ensembl --cytoband cytoBand.txt.gz -o report.json --html report.html
 ```
 
-- `report.json` opens in any copy of the viewer: **Load caller output or report…**.
+- `report.json` opens in any copy of the viewer (**Load caller output or report…**), or run `junctura view report.json`.
 - `report.html` is the viewer with the report built in. Open it directly; it needs no server.
 
 ## What is computed
@@ -57,7 +65,7 @@ python tools/junctura_report.py --gtf genes.gtf --samples samples.tsv --fusion B
 ```bash
 tools/fetch_sgnex.sh ~/junctura-testdata/sgnex
 cd ~/junctura-testdata/sgnex
-python /path/to/junctura-viewer/tools/junctura_report.py --gtf annotation/bcr_abl1.gtf --samples samples.tsv \
+junctura report --gtf annotation/bcr_abl1.gtf --samples samples.tsv \
     --fusion BCR::ABL1 --ensembl --cytoband annotation/cytoBand.hg38.txt.gz --cache .cache \
     --reference "GRCh38 · Ensembl 110" -o report.json --html report.html
 ```

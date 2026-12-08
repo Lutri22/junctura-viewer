@@ -17,3 +17,8 @@ report*.json
 report*.html
 junctura.json
 __pycache__/
+# Python packaging
+dist/
+build/
+*.egg-info/
+.pytest_cache/
