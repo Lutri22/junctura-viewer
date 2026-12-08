@@ -1,11 +1,9 @@
 name: CI
 
-# Paused while the repository is private, to save Actions minutes: runs only when
-# started from the Actions tab. When the repository is public (free runners), put back:
-#   push:
-#     branches: [main]
-#   pull_request:
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
