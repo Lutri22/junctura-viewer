@@ -35,10 +35,34 @@ def cmd_view(args):
             print(f"could not open a browser; open {out.resolve()} yourself", file=sys.stderr)
 
 
+def cmd_sheet(args):
+    from .samplesheet import SheetError, read_sheet
+    try:
+        rows = read_sheet(args.file)
+    except SheetError as e:
+        sys.exit(str(e))
+    groups = {}
+    for r in rows:
+        groups.setdefault(r["group"], []).append(r["sample"])
+    print(f"{len(rows)} samples in {len(groups)} group{'s' if len(groups) > 1 else ''}: OK")
+    for g, ss in groups.items():
+        ctl = next(r["control"] for r in rows if r["group"] == g)
+        print(f"  {g}{' (control)' if ctl else ''}: {', '.join(ss)}")
+    for r in rows:
+        extra = [f"calls: {', '.join(pathlib.Path(c).name for c in r['calls'])}"] if r["calls"] else []
+        extra += [f"{k}={v}" for k, v in r["meta"].items()]
+        print(f"  {r['sample']}: {r['bam']}" + (f"  [{'; '.join(extra)}]" if extra else ""))
+
+
 def cmd_calls(args):
-    from .report import parse_calls
-    for a, b in parse_calls(args.file):
-        print(f"{a}::{b}")
+    from .report import parse_call_rows
+    try:
+        rows = parse_call_rows(args.file)
+    except (ValueError, OSError) as e:
+        sys.exit(str(e))
+    for r in rows:
+        cols = [f"{r['a']}::{r['b']}", str(r["reads"]), r["caller"]] + ([r["sample"]] if r["sample"] else [])
+        print("\t".join(cols))
 
 
 def main(argv=None):
@@ -48,6 +72,11 @@ def main(argv=None):
     sub.required = True
 
     from .report import add_arguments
+    p = sub.add_parser("sheet", help="check a sample sheet",
+                       description="Check a sample sheet and list its samples, groups, files and metadata.")
+    p.add_argument("file")
+    p.set_defaults(func=cmd_sheet)
+
     p = sub.add_parser("report", help="build a report from BAM files and a GTF",
                        description="Build a report from indexed BAM files with split alignments, a GTF, and the fusions to look at.")
     add_arguments(p)
@@ -61,7 +90,7 @@ def main(argv=None):
     p.set_defaults(func=cmd_view)
 
     p = sub.add_parser("calls", help="list the fusions in caller output",
-                       description="List the gene pairs in CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL or Arriba output.")
+                       description="List the calls in CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL or Arriba output: fusion, reads, caller and sample.")
     p.add_argument("file")
     p.set_defaults(func=cmd_calls)
 

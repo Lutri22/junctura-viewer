@@ -5,11 +5,14 @@ split alignments (SA tags, as written by minimap2), and the fusions to look at.
 Writes a JSON report with the real reads, exon structures, reading frame and
 protein of each fusion isoform. Used by ``junctura report``.
 """
-import collections, csv, gzip, hashlib, json, pathlib, re, sys, time, urllib.request
+import bisect, collections, csv, gzip, hashlib, json, pathlib, re, sys, time, urllib.request
 
 import pysam
 
 from . import __version__ as VERSION
+from .samplesheet import SheetError, read_sheet
+
+SA_PAD = 100_000  # an SA position this far outside the partner still counts
 CODE = {a + b + c: "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"[16 * i + 4 * j + k]
         for i, a in enumerate("TCAG") for j, b in enumerate("TCAG") for k, c in enumerate("TCAG")}
 COMP = str.maketrans("ACGTNacgtn", "TGCANtgcan")
@@ -87,9 +90,9 @@ def read_gtf(path, names):
             g.end = max(e for t in g.tx.values() for _, e in t.exons)
         for t in g.tx.values():
             t.exons = g.order(t.exons)
-    missing = [n for n in names if n not in genes]
+    missing = sorted(n for n in names if n not in genes)
     if missing:
-        sys.exit(f"not in the GTF: {', '.join(missing)}")
+        log(f"not in the GTF, fusions with these partners are skipped: {', '.join(missing)}")
     return genes
 
 
@@ -128,7 +131,7 @@ def flatten(g, biotypes, cuts):
 
 
 # ---------------------------------------------------------------- alignments
-def parse_aln(a):
+def parse_aln(a, md=True):
     """Reference blocks (1-based, inclusive) split at introns, plus indel and
     mismatch positions."""
     pos, blocks, cur, ev = a.reference_start, [], None, []
@@ -158,7 +161,7 @@ def parse_aln(a):
             ev.append(pos + 1)
     if cur:
         blocks.append(cur)
-    if a.has_tag("MD"):
+    if md and a.has_tag("MD"):
         try:
             ev += [r + 1 for q, r, b in a.get_aligned_pairs(matches_only=True, with_seq=True) if b and b.islower()]
         except Exception:
@@ -184,8 +187,12 @@ def identity(a):
     return None
 
 
-def open_bam(path):
-    return pysam.AlignmentFile(str(path), "rb")
+def open_bam(path, fasta=None):
+    """BAM or CRAM, local or remote (https, s3, ftp): only indexed regions are read."""
+    p = str(path)
+    if p.lower().split("?")[0].endswith(".cram"):
+        return pysam.AlignmentFile(p, "rc", reference_filename=fasta)
+    return pysam.AlignmentFile(p, "rb")
 
 
 def contig(bam, chrom):
@@ -382,104 +389,230 @@ def fmtc(chrom, p, s):
 
 
 # ---------------------------------------------------------------- caller output
-def parse_calls(path):
-    """Gene pairs from CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL or Arriba output."""
-    txt = pathlib.Path(path).read_text().splitlines()
+def _num(d, *keys):
+    t = 0.0
+    for k in keys:
+        try:
+            t += float(d.get(k) or 0)
+        except ValueError:
+            pass
+    return int(t)
+
+
+def parse_call_rows(path):
+    """Calls in CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL or Arriba output, as
+    dicts with a, b, reads, caller, sample (when the file has a sample column)
+    and file."""
+    txt = pathlib.Path(path).read_text(encoding="utf-8-sig").splitlines()
     rows = [l for l in txt if l.strip() and not l.startswith("##")]
     if not rows:
         return []
-    tab = "\t" in rows[0]
-    rd = csv.reader(rows, delimiter="\t" if tab else ",")
+    rd = csv.reader(rows, delimiter="\t" if "\t" in rows[0] else ",")
     h = [x.lstrip("#").strip().lower() for x in next(rd)]
-    pairs = []
+    out = []
     for r in rd:
         d = dict(zip(h, r))
         if "fusionname" in d:
             a, b = (d.get("leftgene") or d["fusionname"].split("--")[0]), (d.get("rightgene") or d["fusionname"].split("--")[-1])
+            caller = "CTAT-LR-Fusion" if "num_lr" in d else "STAR-Fusion"
+            reads = _num(d, "num_lr") if "num_lr" in d else _num(d, "junctionreadcount", "spanningfragcount")
         elif "fusion genes" in d:
             a, b = (re.split(r"::?", d["fusion genes"]) + [""])[:2]
-        elif "gene1" in d:
+            caller, reads = "JAFFA", _num(d, "spanning reads", "spanning pairs")
+        elif "gene1" in d and "gene2" in d:
             a, b = d["gene1"], d["gene2"]
+            caller, reads = "Arriba", _num(d, "split_reads1", "split_reads2", "discordant_mates")
         else:
-            sys.exit(f"{path}: unrecognised header")
+            raise ValueError(f"{path}: unrecognised header; expected CTAT-LR-Fusion, STAR-Fusion, JAFFA or Arriba output")
         a, b = a.split("^")[0].split("(")[0].strip(), b.split("^")[0].split("(")[0].strip()
-        if a and b and "," not in a + b and (a, b) not in pairs:
-            pairs.append((a, b))
+        if a and b and "," not in a + b:
+            out.append({"a": a, "b": b, "reads": reads, "caller": caller, "sample": (d.get("sample") or "").strip(), "file": pathlib.Path(path).name})
+    return out
+
+
+def parse_calls(path):
+    """Distinct gene pairs in caller output, in file order."""
+    pairs = []
+    for r in parse_call_rows(path):
+        if (r["a"], r["b"]) not in pairs:
+            pairs.append((r["a"], r["b"]))
     return pairs
 
 
-# ---------------------------------------------------------------- main work
-def fusion_reads(bam, gA, gB, sample):
-    """Reads with one alignment in each partner, oriented 5' partner first."""
-    byA, byB = collections.defaultdict(list), collections.defaultdict(list)
-    for a in fetch(bam, gA):
-        byA[a.query_name].append(a)
-    for a in fetch(bam, gB):
-        byB[a.query_name].append(a)
+# ---------------------------------------------------------------- reading the BAM files
+# Only the partner regions are read, through the index. Pass 1 keeps only reads
+# with a supplementary alignment (SA tag) in the other partner; pass 2 streams
+# the regions and keeps counts only. Memory does not grow with depth.
+def _sa_hits(a, chroms, lo, hi):
+    if not a.has_tag("SA"):
+        return False
+    for e in a.get_tag("SA").split(";"):
+        f = e.split(",")
+        if len(f) > 1 and f[0] in chroms and lo <= int(f[1]) <= hi:
+            return True
+    return False
+
+
+def _aliases(c):
+    return {c, "chr" + c, c[3:] if c.startswith("chr") else c, "MT" if c in ("chrM", "M") else c}
+
+
+def collect_job(job):
+    """Pass 1 for one sample: reads with one alignment in each partner, oriented
+    5' partner first. A and B are (chrom, start, end, strand)."""
+    path, fasta, sample, A, B = job
+    side = {}
+    with open_bam(path, fasta) as bam:
+        for key, me, other in (("A", A, B), ("B", B, A)):
+            got = collections.defaultdict(list)
+            c = contig(bam, me[0])
+            if c:
+                oc, lo, hi = _aliases(other[0]), other[1] - SA_PAD, other[2] + SA_PAD
+                for a in bam.fetch(c, max(0, me[1] - 1), me[2]):
+                    if a.is_unmapped or a.is_secondary or not _sa_hits(a, oc, lo, hi):
+                        continue
+                    bl, ev = parse_aln(a)
+                    got[a.query_name].append({"rs": a.reference_start, "re": a.reference_end, "rev": a.is_reverse, "q": qspan(a),
+                                              "qal": a.query_alignment_length, "b": bl, "ev": ev, "idn": identity(a)})
+            side[key] = got
     out, recip = [], 0
-    for n in set(byA) & set(byB):
-        aA = max(byA[n], key=lambda x: x.query_alignment_length)
-        aB = max(byB[n], key=lambda x: x.query_alignment_length)
-        if aA.reference_name == aB.reference_name and aA.reference_start == aB.reference_start:
+    for n in sorted(set(side["A"]) & set(side["B"])):  # sorted: the same report every run
+        aA = max(side["A"][n], key=lambda x: x["qal"])
+        aB = max(side["B"][n], key=lambda x: x["qal"])
+        if A[0] == B[0] and aA["rs"] == aB["rs"]:
             continue
-        qa, qb = qspan(aA), qspan(aB)
-        sense = (gA.strand == "+") != aA.is_reverse  # read is in mRNA orientation
-        first_a = qa[0] < qb[0]
-        if first_a != sense:
+        sense = (A[3] == "+") != aA["rev"]  # read is in mRNA orientation
+        if (aA["q"][0] < aB["q"][0]) != sense:
             recip += 1
             continue
-        jA = aA.reference_end if gA.strand == "+" else aA.reference_start + 1
-        jB = aB.reference_start + 1 if gB.strand == "+" else aB.reference_end
-        out.append({"name": n, "sample": sample, "A": aA, "B": aB, "jA": jA, "jB": jB})
-    return out, recip, byA, byB
+        idn = [v for v in (aA["idn"], aB["idn"]) if v is not None]
+        out.append({"name": n, "sample": sample, "jA": aA["re"] if A[3] == "+" else aA["rs"] + 1, "jB": aB["rs"] + 1 if B[3] == "+" else aB["re"],
+                    "bA": aA["b"], "evA": aA["ev"], "bB": aB["b"], "evB": aB["ev"], "idn": round(sum(idn) / len(idn), 1) if idn else None})
+    return sample, out, recip
+
+
+def _hits(blocks, ivs, starts, min_ov=10):
+    """Indices (1-based) of the sorted, non-overlapping intervals ivs that the
+    blocks overlap by at least min_ov nt."""
+    hit = set()
+    for bs, be in blocks:
+        i = bisect.bisect_right(starts, be) - 1
+        while i >= 0 and ivs[i][1] >= bs:
+            s, e, n = ivs[i]
+            if min(be, e) - max(bs, s) + 1 >= min_ov:
+                hit.add(n)
+            i -= 1
+    return hit
+
+
+def count_job(job):
+    """Pass 2 for one sample and gene: alignments per exon of each exon model,
+    and wild-type reads (primary alignments on the canonical exons that are
+    not fusion reads)."""
+    path, fasta, sample, gname, G, models, canon, fnames = job
+    srt = {m: sorted((s, e, i + 1) for i, (s, e) in enumerate(ex)) for m, ex in models.items()}
+    st = {m: [x[0] for x in v] for m, v in srt.items()}
+    can = sorted((s, e, i) for i, (s, e) in enumerate(canon))
+    cst = [x[0] for x in can]
+    cov = {m: [0] * (len(ex) + 1) for m, ex in models.items()}
+    wt = 0
+    with open_bam(path, fasta) as bam:
+        c = contig(bam, G[0])
+        if c:
+            for a in bam.fetch(c, max(0, G[1] - 1), G[2]):
+                if a.is_unmapped or a.is_secondary:
+                    continue
+                bl, _ = parse_aln(a, md=False)
+                for m in srt:
+                    for n in _hits(bl, srt[m], st[m]):
+                        cov[m][n] += 1
+                if not a.is_supplementary and a.query_name not in fnames and _hits(bl, can, cst, 1):
+                    wt += 1
+    return sample, gname, cov, wt
+
+
+def _pmap(fn, jobs, threads):
+    if threads <= 1 or len(jobs) < 2:
+        return [fn(j) for j in jobs]
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=min(threads, len(jobs))) as ex:
+        return list(ex.map(fn, jobs))
 
 
 def build(args):
-    sheet = list(csv.DictReader(open(args.samples), delimiter="\t"))
-    for r in sheet:
-        for k in ("sample", "group", "bam"):
-            if not r.get(k):
-                sys.exit(f"{args.samples}: every row needs sample, group and bam")
-        r["bam"] = str((pathlib.Path(args.samples).parent / r["bam"]).resolve()) if not pathlib.Path(r["bam"]).is_absolute() else r["bam"]
+    try:
+        sheet = read_sheet(args.samples)
+    except SheetError as e:
+        sys.exit(str(e))
     pairs = []
     for f in args.fusion or []:
-        a, b = re.split(r"::|--|:", f)[:2]
+        a, b = (re.split(r"::|--|:", f) + [""])[:2]
+        if not a or not b:
+            sys.exit(f"--fusion {f}: give it as GENE1::GENE2")
         pairs.append((a, b))
+    ids = {r["sample"] for r in sheet}
+    called = collections.defaultdict(list)  # sample -> calls from its caller output
+
+    def take(path, sample=None):
+        try:
+            rows = parse_call_rows(path)
+        except (ValueError, OSError) as e:
+            sys.exit(str(e))
+        for c in rows:
+            if (c["a"], c["b"]) not in pairs:
+                pairs.append((c["a"], c["b"]))
+            s = sample or (c["sample"] if c["sample"] in ids else None)
+            if s:
+                called[s].append(c)
+
     for c in args.calls or []:
-        pairs += [p for p in parse_calls(c) if p not in pairs]
+        take(c)
+    for r in sheet:
+        for c in r["calls"]:
+            take(c, r["sample"])
     if not pairs:
-        sys.exit("give --fusion GENE1::GENE2 or --calls caller_output")
+        sys.exit("give --fusion GENE1::GENE2, --calls caller_output, or a calls column in the sample sheet")
     names = {x for p in pairs for x in p}
-    log(f"reading {args.gtf} for {len(names)} genes")
+    log(f"{len(sheet)} samples, {len(pairs)} fusion{'s' if len(pairs) > 1 else ''}; reading {args.gtf} for {len(names)} genes")
     genes = read_gtf(args.gtf, names)
     cyto, cen = read_cyto(args.cytoband)
     seq = Seq(args.fasta, args.ensembl, args.cache)
     biot = set(args.collapse_biotypes.split(","))
-    bams = {r["sample"]: open_bam(r["bam"]) for r in sheet}
+    bamof = {r["sample"]: r["bam"] for r in sheet}
+
+    def span(g):
+        return (g.chr, g.start, g.end, g.strand)
 
     models = {"canonical": {"genes": {}, "fusions": {}}, "collapsed": {"genes": {}, "fusions": {}}}
     reads_out = {"canonical": {}, "collapsed": {}}
     samples = []
     for r in sheet:
-        lib = float(r.get("mapped_millions") or 0) or round(bams[r["sample"]].mapped / 1e6, 3)
-        samples.append({"id": r["sample"], "grp": r["group"], "lib": lib, "wt": {}, "c": {}, "cov": {"canonical": {}, "collapsed": {}}})
+        lib = r["mapped_millions"]
+        if lib is None:
+            try:
+                with open_bam(r["bam"], args.fasta) as b:
+                    lib = round(b.mapped / 1e6, 3)  # from the index
+            except Exception as e:
+                sys.exit(f"{r['sample']}: cannot open {r['bam']}: {e}")
+        samples.append({"id": r["sample"], "grp": r["group"], "lib": lib or 0.001, "meta": r["meta"], "wt": {}, "c": {},
+                        "cov": {"canonical": {}, "collapsed": {}},
+                        "calls": [{"caller": c["caller"], "file": c["file"], "fusion": f"{c['a']}::{c['b']}", "reads": c["reads"]} for c in called[r["sample"]]]})
     calls = []
     groups = []
     for r in sheet:
         if r["group"] not in [g[0] for g in groups]:
-            groups.append([r["group"], r.get("description", "") or "", (r.get("control") or "").lower() in ("yes", "true", "1", "y")])
+            groups.append([r["group"], r["group_description"], r["control"]])
 
     for a_name, b_name in pairs:
-        gA, gB = genes[a_name], genes[b_name]
         fid = f"{a_name}::{b_name}"
-        log(f"{fid}: collecting split reads")
-        allr, recip_tot = [], 0
-        per_aln = {}
-        for s in samples:
-            fr, rc, byA, byB = fusion_reads(bams[s["id"]], gA, gB, s["id"])
-            allr += fr
-            recip_tot += rc
-            per_aln[s["id"]] = (byA, byB, {x["name"] for x in fr})
+        if a_name not in genes or b_name not in genes:
+            log(f"{fid}: partner not in the annotation; skipped")
+            continue
+        gA, gB = genes[a_name], genes[b_name]
+        log(f"{fid}: collecting split reads from {len(samples)} samples")
+        res = _pmap(collect_job, [(bamof[s["id"]], args.fasta, s["id"], span(gA), span(gB)) for s in samples], args.threads)
+        allr = [x for _, o, _ in res for x in o]
+        recip_tot = sum(r for _, _, r in res)
         log(f"  {len(allr)} fusion reads, {recip_tot} in the reciprocal orientation")
         if not allr:
             log(f"  no reads support {fid}; skipped")
@@ -611,18 +744,23 @@ def build(args):
         nAx, nBx = len(tA.exons), len(tB.exons)
         rr = sum(1 for x in allr if x["annA"] and x["annB"])
 
+        # ---- exon models, then pass 2: exon coverage and wild-type reads
+        cutsA = [(j + 1 if gA.strand == "+" else j) for j, _ in keep]
+        cutsB = [(j if gB.strand == "+" else j + 1) for _, j in keep]
+        fa, ncA = flatten(gA, biot, cutsA)
+        fb, ncB = flatten(gB, biot, cutsB)
+        exm = {"canonical": (list(tA.exons), list(tB.exons), tA.id, tB.id),
+               "collapsed": (fa, fb, f"collapsed · {ncA} transcripts", f"collapsed · {ncB} transcripts")}
+        fnames = collections.defaultdict(set)
+        for x in allr:
+            fnames[x["sample"]].add(x["name"])
+        jobs = [(bamof[s["id"]], args.fasta, s["id"], g.name, span(g), {m: v[k] for m, v in exm.items()}, list(t.exons), fnames[s["id"]])
+                for s in samples for g, t, k in ((gA, tA, 0), (gB, tB, 1))]
+        counted = {(sid, gn): (cv, wt) for sid, gn, cv, wt in _pmap(count_job, jobs, args.threads)}
+
         # ---- per model
         for mname in ("canonical", "collapsed"):
-            if mname == "canonical":
-                eA, eB = list(tA.exons), list(tB.exons)
-                txA, txB = tA.id, tB.id
-                ncA = ncB = 1
-            else:
-                cutsA = [(j + 1 if gA.strand == "+" else j) for j, _ in keep]
-                cutsB = [(j if gB.strand == "+" else j + 1) for _, j in keep]
-                eA, ncA = flatten(gA, biot, cutsA)
-                eB, ncB = flatten(gB, biot, cutsB)
-                txA, txB = f"collapsed · {ncA} transcripts", f"collapsed · {ncB} transcripts"
+            eA, eB, txA, txB = exm[mname]
 
             def locate(g, exons, j, side):
                 """Exon index (1-based) holding the junction and the kept length
@@ -702,12 +840,12 @@ def build(args):
                             if any(s <= ts and te <= e for ts, te in (tA.exons if side == "a" else tB.exons)) or any(max(s, ts) <= min(e, te) for ts, te in (tA.exons if side == "a" else tB.exons)):
                                 res.append(n)
                                 continue
-                            cov = sum(1 for x in ra if any(max(s, bs) <= min(e, be) for bs, be in parse_aln(x[al])[0]))
+                            cov = sum(1 for x in ra if any(max(s, bs) <= min(e, be) for bs, be in x[al]))
                             if ra and cov / len(ra) >= 0.25:
                                 res.append(n)
                         return res
-                    pa = used("a", gA, eA, range(1, aJ + 1), "A")
-                    pb = used("b", gB, eB, range(bJ, len(eB) + 1), "B")
+                    pa = used("a", gA, eA, range(1, aJ + 1), "bA")
+                    pb = used("b", gB, eB, range(bJ, len(eB) + 1), "bB")
                     if aJ not in pa:
                         pa.append(aJ)
                     if bJ not in pb:
@@ -767,8 +905,7 @@ def build(args):
                     s["c"][fid] = dict(cnt)
                 out = []
                 for x in rs[: args.max_reads]:
-                    bA, evA = parse_aln(x["A"])
-                    bB, evB = parse_aln(x["B"])
+                    bA, evA, bB, evB = x["bA"], x["evA"], x["bB"], x["evB"]
                     P = to_tx(bA, "a", gA.strand) + to_tx(bB, "b", gB.strand)
                     P.sort(key=lambda p: p[0])
                     M = []
@@ -782,52 +919,48 @@ def build(args):
                     sgnA = 1 if gA.strand == "+" else -1
                     off = max(-4, min(4, (x["jA"] - x["sA"]) * sgnA))
                     mm = [t for t in (tpos(p, "a", gA.strand) for p in evA) if t is not None] + [t for t in (tpos(p, "b", gB.strand) for p in evB) if t is not None]
-                    idn = [v for v in (identity(x["A"]), identity(x["B"])) if v is not None]
                     a5 = sum(p[1] - p[0] for p in M if p[2] == "a")
                     a3 = sum(p[1] - p[0] for p in M if p[2] == "b")
                     out.append({"iso": isoid[(x["sA"], x["sB"])], "s": M[0][0], "e": M[-1][1], "off": off, "P": M, "mm": mm[:60], "len": a5 + a3, "a5": a5, "a3": a3,
-                                "idn": round(sum(idn) / len(idn), 1) if idn else 95.0, "G": [[b0, b1, "a"] for b0, b1 in bA] + [[b0, b1, "b"] for b0, b1 in bB],
+                                "idn": x["idn"] if x["idn"] is not None else 95.0, "G": [[b0, b1, "a"] for b0, b1 in bA] + [[b0, b1, "b"] for b0, b1 in bB],
                                 "jA": x["jA"], "jB": x["jB"], "q": x["name"][:12]})
                 out.sort(key=lambda r: (r["iso"], r["s"]))
                 reads_out[mname].setdefault(s["id"], {})[fid] = out
-                # wild-type reads and exon coverage
-                byA, byB, fnames = per_aln[s["id"]]
-                for g, by, exs in ((gA, byA, eA), (gB, byB, eB)):
-                    cov = [0] * (len(exs) + 1)
-                    wt = 0
-                    tex = (tA if g is gA else tB).exons
-                    for nm_, al in by.items():
-                        bl = [b for a in al for b in parse_aln(a)[0]]
-                        if nm_ not in fnames and any(max(bs, ts) <= min(be, te) for bs, be in bl for ts, te in tex):
-                            wt += 1
-                        for i, (es, ee) in enumerate(exs):
-                            if any(min(be, ee) - max(bs, es) >= 9 for bs, be in bl):
-                                cov[i + 1] += 1
+                # wild-type reads and exon coverage, from pass 2
+                for g in (gA, gB):
+                    cv, wt = counted[(s["id"], g.name)]
                     if mname == "canonical":
                         s["wt"][g.name] = wt
-                    s["cov"][mname][g.name] = cov
+                    s["cov"][mname][g.name] = cv[mname]
             if mname == "canonical":
                 for s in samples:
                     n = sum(s["c"].get(fid, {}).values())
+                    cl = [c for c in s["calls"] if c["fusion"] == fid]
+                    by = "".join(f" · {c['caller']} {c['reads']}" for c in cl)
+                    row = {"sample": s["id"], "key": fid, "a": a_name, "b": b_name, "abp": fmtc(gA.chr, main[0], gA.strand), "bbp": fmtc(gB.chr, main[1], gB.strand), "reads": n}
                     if n:
-                        calls.append({"sample": s["id"], "key": fid, "a": a_name, "b": b_name,
-                                      "abp": fmtc(gA.chr, main[0], gA.strand), "bbp": fmtc(gB.chr, main[1], gB.strand), "reads": n,
-                                      "type": f"{len(s['c'][fid])} junction{'s' if len(s['c'][fid]) > 1 else ''} · split reads"})
+                        calls.append({**row, "type": f"{len(s['c'][fid])} junction{'s' if len(s['c'][fid]) > 1 else ''} · split reads{by}"})
+                    elif cl:
+                        calls.append({**row, "nosup": True, "type": f"called by {', '.join(c['caller'] for c in cl)}; no split reads in this BAM"})
         log(f"  isoforms: " + ", ".join(f"{isoid[k]} {iso_info[k]['frame']} ({jun[k]} reads)" for k in keep))
 
-    if not calls:
+    done = {c["key"] for c in calls}
+    for s in samples:  # caller calls whose fusion had no reads anywhere
+        for c in s["calls"]:
+            if c["fusion"] not in done:
+                a, b = c["fusion"].split("::")
+                calls.append({"sample": s["id"], "key": None, "a": a, "b": b, "abp": "", "bbp": "", "reads": 0, "nosup": True,
+                              "type": f"called by {c['caller']} ({c['reads']} reads); " + ("partner not in the annotation" if a not in genes or b not in genes else "no split reads in any BAM")})
+    if not any(c["reads"] for c in calls):
         sys.exit("no fusion reads found in any sample")
     chroms = {}
-    for g in genes.values():
-        c = g.chr.replace("chr", "")
-        ln = None
-        for b in bams.values():
-            cc = contig(b, g.chr)
+    with open_bam(sheet[0]["bam"], args.fasta) as b0:
+        for g in genes.values():
+            c = g.chr.replace("chr", "")
+            cc = contig(b0, g.chr)
             if cc:
-                ln = b.get_reference_length(cc)
-                break
-        if ln:
-            chroms[c] = [round(ln / 1e6, 2), round(cen.get(c, ln / 2) / 1e6, 2)]
+                ln = b0.get_reference_length(cc)
+                chroms[c] = [round(ln / 1e6, 2), round(cen.get(c, ln / 2) / 1e6, 2)]
     ds = {"junctura": 1, "generator": f"junctura-report {VERSION}", "title": args.title, "assay": args.assay, "ref": args.reference,
           "kick": args.title, "footer": args.footer or f"Reads from {len(samples)} BAM files. Annotation: {pathlib.Path(args.gtf).name}.",
           "chroms": chroms, "groups": groups, "samples": samples, "models": models, "reads": reads_out, "calls": calls}
@@ -836,10 +969,11 @@ def build(args):
 
 def add_arguments(ap):
     ap.add_argument("--gtf", required=True, help="gene annotation (GTF, may be gzipped)")
-    ap.add_argument("--samples", required=True, help="TSV with sample, group, bam [, mapped_millions, control, description]")
+    ap.add_argument("--samples", required=True, help="sample sheet (TSV or CSV): sample, bam, and optionally group, control, calls, mapped_millions, group_description and any metadata columns")
+    ap.add_argument("--threads", type=int, default=1, help="samples read in parallel")
     ap.add_argument("--fusion", action="append", help="fusion to report, e.g. BCR::ABL1 (5' partner first); repeatable")
     ap.add_argument("--calls", action="append", help="caller output to take fusions from (CTAT-LR-Fusion, STAR-Fusion, JAFFA, Arriba)")
-    ap.add_argument("--fasta", help="indexed genome FASTA, for junction sequence and protein")
+    ap.add_argument("--fasta", help="indexed genome FASTA: junction sequence and protein, and the reference for CRAM")
     ap.add_argument("--ensembl", action="store_true", help="fetch sequence and Pfam domains from rest.ensembl.org (GRCh38)")
     ap.add_argument("--cytoband", help="UCSC cytoBand file, for chromosome bands")
     ap.add_argument("--cache", default=".junctura-cache", help="cache folder for Ensembl requests")
@@ -858,7 +992,7 @@ def add_arguments(ap):
 def run(args):
     from .viewer import embed
     ds = build(args)
-    txt = json.dumps(ds, separators=(",", ":"))
+    txt = json.dumps(ds, separators=(",", ":"), ensure_ascii=False)
     pathlib.Path(args.out).write_text(txt, encoding="utf-8")
     log(f"wrote {args.out} ({len(txt) / 1e6:.1f} MB)")
     if args.html:

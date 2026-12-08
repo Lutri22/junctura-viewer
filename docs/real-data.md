@@ -4,7 +4,7 @@ Caller output alone gives the junction and its support. For the other views (iso
 
 ## Install
 
-Python 3.9 or later on Linux or macOS. pysam is easiest from bioconda, then the package from this repository:
+Python 3.9 or later on Linux or macOS (Windows through WSL). pysam is easiest from bioconda, then the package from this repository:
 
 ```bash
 micromamba create -n junctura -c conda-forge -c bioconda python=3.12 pysam samtools
@@ -24,13 +24,47 @@ junctura --version
 | Input | Option | Notes |
 | --- | --- | --- |
 | Gene annotation | `--gtf` | GTF, may be gzipped. Ensembl and GENCODE work. Only the fusion partners are read. |
-| Samples | `--samples` | TSV with the columns `sample`, `group`, `bam`, and optionally `mapped_millions`, `control` (yes/no) and `description`. |
-| Alignments | in the sample sheet | Coordinate-sorted and indexed BAM with split alignments carrying SA tags, as written by minimap2. Only the partner regions are read, so sliced BAMs work. |
-| Fusions | `--fusion BCR::ABL1` or `--calls file` | 5′ partner first. `--calls` takes the gene pairs from CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL or Arriba output. |
+| Samples | `--samples` | The sample sheet: which files belong to which sample (below). |
+| Alignments | in the sample sheet | Coordinate-sorted and indexed BAM or CRAM with split alignments carrying SA tags, as written by minimap2. Local paths or URLs. |
+| Fusions | `--fusion BCR::ABL1`, `--calls file`, or the `calls` column of the sheet | 5′ partner first. Caller output can be CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL or Arriba. |
 | Sequence and domains | `--ensembl` or `--fasta genome.fa` | Optional. Adds the junction sequence, the translated protein, and Pfam domains (Ensembl only). `--ensembl` sends gene region coordinates and protein IDs to rest.ensembl.org; nothing else leaves the computer. |
 | Chromosome bands | `--cytoband cytoBand.txt.gz` | Optional, from UCSC. |
 
-`mapped_millions` is the number of mapped reads in the whole BAM, used for reads per million. Give it when the BAMs are sliced; otherwise it is read from each BAM index.
+## The sample sheet
+
+The sample sheet says which files belong to which sample. Names, groups and extra columns are yours: they appear in the report exactly as written. TSV or CSV, with a header row; column names are not case-sensitive; relative paths are relative to the sheet.
+
+| Column | | Meaning |
+| --- | --- | --- |
+| `sample` | required | any name, unique, for example `Patient 7 · tumour` |
+| `bam` | required | indexed BAM or CRAM (`.bai`, `.csi` or `.crai` next to it); a path or a URL (https, s3, ftp) |
+| `group` | optional | for example `tumour`, `normal`, `treated`; samples without one form a single group |
+| `control` | optional | `yes` marks a control group; controls are drawn hollow and checked for absence of the fusion |
+| `calls` | optional | caller output for this sample; several files separated by `;` |
+| `mapped_millions` | optional | mapped reads in the whole BAM, in millions, for reads per million; read from the index when left out |
+| `group_description` | optional | shown under the group name |
+| anything else | optional | metadata such as patient, tissue, treatment or batch; shown in the summary and the sample table |
+
+```
+sample	group	control	bam	calls	patient	treatment
+P7 tumour	tumour	no	bam/p7_t.bam	calls/p7_t.ctat.tsv;calls/p7_t.jaffal.csv	P7	none
+P7 normal	normal	yes	bam/p7_n.bam		P7	none
+P7 week 4	treated	no	s3://my-bucket/p7_w4.bam	calls/p7_w4.ctat.tsv	P7	imatinib
+```
+
+Caller output in the `calls` column belongs to that row's sample. A file given with `--calls` is assigned by its own `sample` column when it has one (CTAT-LR-Fusion merged output, for example), and otherwise only adds fusions to look at. Calls that no split read supports are still listed for their sample, marked as such.
+
+Check a sheet before a long run: `junctura sheet samples.tsv` lists the samples, groups, files and metadata, and reports every problem with its line number (a missing file or index, a repeated sample name, an unknown `control` value, a group that is a control on one line but not another).
+
+## Large BAM files
+
+BAM size does not matter much: only the partner regions are read, through the index, so a 200 GB BAM costs about as much as its reads in those genes.
+
+- Pass 1 keeps only reads whose SA tag points to the other partner; pass 2 streams the regions and keeps counts. Memory stays small even for highly expressed genes.
+- `--threads N` reads N samples in parallel.
+- BAMs can stay where they are: give an https or s3 URL in the sheet and only the index and the needed blocks are downloaded. For s3 set the usual AWS variables; for private https storage use a signed URL.
+- CRAM works with `--fasta` pointing to the reference it was made with.
+- Unindexed or name-sorted BAMs are refused; run `samtools sort` and `samtools index` first.
 
 ## Output
 

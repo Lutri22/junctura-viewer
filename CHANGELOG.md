@@ -13,6 +13,8 @@ All notable changes to Junctura Viewer are listed here. The format follows [Keep
 - Reading CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL and Arriba output.
 - SVG and PNG export of figures.
 - The `junctura` Python package and command (`junctura report`, `junctura view`, `junctura calls`): reports from indexed BAM files and a GTF, with real reads, isoforms per junction, reading frame, protein, Pfam domains and per-sample counts; opened in the viewer or written as a self-contained HTML file.
+- A sample sheet with custom sample names, groups, controls, per-sample caller output and any metadata columns; `junctura sheet` checks it.
+- Large and remote BAM or CRAM files: only the partner regions are read, in two streaming passes, with `--threads` for parallel samples.
 - Reads on the genome, at true scale or with introns shortened.
 - A collapsed exon model of all isoforms, next to the canonical transcripts.
 - `tools/fetch_sgnex.sh`: a small public test set (SG-NEx K562 and MCF7, BCR::ABL1).

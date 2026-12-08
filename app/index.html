@@ -853,7 +853,8 @@ function list(){
   $('#isos').innerHTML=ISO.map(i=>`<button class="iso" type="button" data-iso="${i.id}" aria-pressed="${i.id===sel}"${i.n?'':' disabled'}><span class="tag">${i.id}</span><span><b>${i.name}</b> <span class="d">${i.desc}</span></span><span class="n">${i.n} reads · ${F?Math.round(i.n/F*100):0}%</span><span class="bar"><i style="width:${F?f(i.n/F*100):0}%"></i></span><span class="n fr${i.frame==='in'?'':' no'}">${FR[i.frame][0].toUpperCase()+FR[i.frame].slice(1)} · ${fmt(i.aa)} aa · ${i.note}</span></button>`).join('');
 }
 
-const SUM=()=>{const pa=Math.round(F/(F+(smp.wt[Fu.a]||0))*100),pb=B.novel?100:Math.round(F/(F+(smp.wt[Fu.b]||0))*100);return [['Sample',`${smp.id} · ${smp.grp}`],['Fusion',Fu.title],['Variant',Fu.variant],['5′ partner',`${Fu.a} · ${A.band} · ${STR[A.strand]} · ${A.tx}`],['3′ partner',B.novel?`unannotated · ${B.band} · ${STR[B.strand]}`:`${Fu.b} · ${B.band} · ${STR[B.strand]} · ${B.tx}`],[`Junction (${DS?DS.ref:'GRCh37'})`,Fu.junction],['Junction type',Fu.jtype],['Genomic event',Fu.event],['Reading frame',ISO.map(i=>`${i.id} ${FR[i.frame]}`).join(' · ')],['Fusion reads',`${F} (${ISO.map(i=>i.id+' '+i.n).join(' · ')})`],['Per million reads',(F/smp.lib).toFixed(1)],['Fraction fused',B.novel?`${Fu.a} ${pa}% · 3′ partner 100% (no wild-type expression)`:`${Fu.b} ${pb}% · ${Fu.a} ${pa}%`]]};
+const MK=()=>{const ks=[];for(const s of SAMPLES)for(const k of Object.keys(s.meta||{}))if(!ks.includes(k))ks.push(k);return ks.slice(0,3)};
+const SUM=()=>{const pa=Math.round(F/(F+(smp.wt[Fu.a]||0))*100),pb=B.novel?100:Math.round(F/(F+(smp.wt[Fu.b]||0))*100);return [['Sample',`${smp.id} · ${smp.grp}`],...Object.entries(smp.meta||{}).map(([k,v])=>[k,v]),...(smp.calls?.length?[['Caller output',[...new Set(smp.calls.map(c=>`${c.caller} (${c.file})`))].join(', ')]]:[]),['Fusion',Fu.title],['Variant',Fu.variant],['5′ partner',`${Fu.a} · ${A.band} · ${STR[A.strand]} · ${A.tx}`],['3′ partner',B.novel?`unannotated · ${B.band} · ${STR[B.strand]}`:`${Fu.b} · ${B.band} · ${STR[B.strand]} · ${B.tx}`],[`Junction (${DS?DS.ref:'GRCh37'})`,Fu.junction],['Junction type',Fu.jtype],['Genomic event',Fu.event],['Reading frame',ISO.map(i=>`${i.id} ${FR[i.frame]}`).join(' · ')],['Fusion reads',`${F} (${ISO.map(i=>i.id+' '+i.n).join(' · ')})`],['Per million reads',(F/smp.lib).toFixed(1)],['Fraction fused',B.novel?`${Fu.a} ${pa}% · 3′ partner 100% (no wild-type expression)`:`${Fu.b} ${pb}% · ${Fu.a} ${pa}%`]]};
 
 function report(){
   $('#title').innerHTML=`${Fu.title} <span class="v">${Fu.variant}</span>`;
@@ -876,7 +877,7 @@ function report(){
   if(DS)$('#fccap').textContent=`${Fu.title} is detected in `+GR.map(([g])=>`${det2(g)} ${g} samples (mean ${f(mean(g))} per million)`).join(', ')+'. Grey lines are group means; per million uses all mapped reads of each BAM.';
   else $('#fccap').textContent=`${Fu.title} is detected in ${det2('Tumour')} untreated tumours, ${det2('Treated')} treated tumours and ${det2('Control')} controls. Mean ${f(mt)} reads per million in untreated tumours vs ${f(mr)} on treatment${mr>0?` (${f(mt/mr)}× lower)`:''}. Grey lines are group means.`;
   const ids=Fu.iso.map(i=>i.id),op=ids.map((_,i)=>ids.length>1?1-i*.75/(ids.length-1):1);
-  $('#cmp').innerHTML=`<thead><tr><th>Sample</th><th>Group</th><th>Fusion reads</th><th>Per million</th><th>Isoform mix (${ids.join(' / ')})</th><th>${B.novel?'3′ partner':Fu.b+' fused'}</th></tr></thead><tbody>`+SAMPLES.map(s=>{const t=total(s),c=s.c[fid]||{},pb=B.novel?(t?'fusion only':'—'):(t?Math.round(t/(t+(s.wt[Fu.b]||0))*100)+'%':'—');return `<tr data-s="${s.id}" class="${s.id===smp.id?'cur':''}${t?'':' dis'}"${t?' tabindex="0"':''}><td><b>${s.id}</b></td><td>${s.grp}</td><td class="n">${t}</td><td class="n">${f(t/s.lib)}</td><td>${t?`<span class="mixb">${ids.map((id,i)=>`<i style="width:${f((c[id]||0)/t*100)}%;opacity:${op[i]}" title="${id}: ${c[id]||0}"></i>`).join('')}</span>`:'<span class="n">no fusion reads</span>'}</td><td class="n">${pb}</td></tr>`}).join('')+'</tbody>';
+  $('#cmp').innerHTML=`<thead><tr><th>Sample</th><th>Group</th>${MK().map(k=>`<th>${k}</th>`).join('')}<th>Fusion reads</th><th>Per million</th><th>Isoform mix (${ids.join(' / ')})</th><th>${B.novel?'3′ partner':Fu.b+' fused'}</th></tr></thead><tbody>`+SAMPLES.map(s=>{const t=total(s),c=s.c[fid]||{},pb=B.novel?(t?'fusion only':'—'):(t?Math.round(t/(t+(s.wt[Fu.b]||0))*100)+'%':'—');return `<tr data-s="${s.id}" class="${s.id===smp.id?'cur':''}${t?'':' dis'}"${t?' tabindex="0"':''}><td><b>${s.id}</b></td><td>${s.grp}</td>${MK().map(k=>`<td>${s.meta?.[k]??''}</td>`).join('')}<td class="n">${t}</td><td class="n">${f(t/s.lib)}</td><td>${t?`<span class="mixb">${ids.map((id,i)=>`<i style="width:${f((c[id]||0)/t*100)}%;opacity:${op[i]}" title="${id}: ${c[id]||0}"></i>`).join('')}</span>`:'<span class="n">no fusion reads</span>'}</td><td class="n">${pb}</td></tr>`}).join('')+'</tbody>';
 }
 
 function selects(){
@@ -886,17 +887,17 @@ function selects(){
     $('#selF').innerHTML=IMP.rows.map((r,i)=>[r,i]).filter(([r])=>(r.sample||IMP.name)===impSample).map(([r,i])=>`<option value="${i}"${i===impSel?' selected':''}>${r.a}::${r.b} · ${fmt(r.reads)} reads</option>`).join('');
     return;
   }
-  const has=s=>CALLS.some(r=>r.sample===s.id);
+  const has=s=>CALLS.some(r=>r.sample===s.id&&r.reads>0&&!r.nosup);
   $('#selS').innerHTML=SAMPLES.map(s=>`<option value="${s.id}"${has(s)?'':' disabled'}${s===smp?' selected':''}>${s.id} · ${s.grp}${has(s)?'':' (no fusion calls)'}</option>`).join('');
-  const g=new Map();for(const r of CALLS.filter(r=>r.sample===smp.id)){const k=r.key,o=g.get(k)||{n:0,j:0};o.n+=r.reads;o.j++;g.set(k,o)}
+  const g=new Map();for(const r of CALLS.filter(r=>r.sample===smp.id&&!r.nosup)){const k=r.key,o=g.get(k)||{n:0,j:0};o.n+=r.reads;o.j++;g.set(k,o)}
   $('#selF').innerHTML=[...g].sort((p,q)=>q[1].n-p[1].n).map(([k,o])=>`<option value="${k}"${k===fid?' selected':''}>${FUS[k].title} · ${o.n} reads${o.j>1?` · ${o.j} junctions`:''}</option>`).join('');
 }
 function callsTable(){
   let rows,cur;
   if(mode==='import'){rows=IMP.rows.map((r,i)=>({...r,key:i})).filter(r=>(r.sample||IMP.name)===impSample);cur=r=>r.key===impSel}
   else{rows=CALLS.filter(r=>r.sample===smp.id);cur=r=>r.key===fid}
-  $('#callh').textContent=`Fusion calls · ${mode==='import'?impSample:smp.id} · ${rows.length}`;
-  $('#calls').innerHTML='<thead><tr><th>Fusion</th><th>Junction</th><th>Reads</th></tr></thead><tbody>'+rows.map(r=>`<tr data-c="${r.key}" class="${cur(r)?'cur':''}" tabindex="0"><td><b>${r.a}::${r.b}</b>${r.type?`<br><span class="d">${r.type}</span>`:''}</td><td class="mono">${r.abp}<br>${r.bbp}</td><td class="n">${fmt(r.reads)}</td></tr>`).join('')+'</tbody>';
+  $('#callh').textContent=`Fusion calls · ${mode==='import'?impSample:smp.id} · ${rows.length}`;$('#calls').classList.toggle('dsx',!!DS);
+  $('#calls').innerHTML='<thead><tr><th>Fusion</th><th>Junction</th><th>Reads</th></tr></thead><tbody>'+rows.map(r=>r.nosup?`<tr class="dis" title="Reported by the caller for this sample; no split reads support it"><td><b>${r.a}::${r.b}</b><br><span class="d">${r.type}</span></td><td class="mono">${r.abp||'—'}<br>${r.bbp||''}</td><td class="n">0</td></tr>`:`<tr data-c="${r.key}" class="${cur(r)?'cur':''}" tabindex="0"><td><b>${r.a}::${r.b}</b>${r.type?`<br><span class="d">${r.type}</span>`:''}</td><td class="mono">${r.abp}<br>${r.bbp}</td><td class="n">${fmt(r.reads)}</td></tr>`).join('')+'</tbody>';
 }
 function srcLine(){
   if(mode==='import'){$('#srcl').innerHTML=`Showing <b>${IMP.name}</b> · ${IMP.fmt} format · ${IMP.rows.length} calls`;$('#srcpre').textContent=IMP.text.slice(0,20000);$('#demo').hidden=false}

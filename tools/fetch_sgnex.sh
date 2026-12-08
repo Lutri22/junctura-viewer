@@ -52,7 +52,7 @@ for run in runs:
                  "CML cell line, BCR::ABL1 positive" if pos else "breast cancer cell line, no BCR::ABL1"])
 os.chdir(here)
 with open("samples.tsv", "w") as fh:
-    fh.write("sample\tgroup\tbam\tmapped_millions\tcontrol\tdescription\n")
+    fh.write("sample\tgroup\tbam\tmapped_millions\tcontrol\tgroup_description\n")
     fh.writelines("\t".join(r) + "\n" for r in rows)
 print(f"samples.tsv: {len(rows)} samples")
 EOF
