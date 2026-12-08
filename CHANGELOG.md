@@ -28,6 +28,7 @@ First public release.
 ### Fixed
 
 - The junction marker of the metro map now sits on the junction curve of each isoform.
+- Caller output with a sample column is matched to the sheet also when the caller added a read-file extension (JAFFAL reports `reads.fastq` for `reads.fastq.gz`); names that match no sample are reported.
 - JAFFA output with `GENE1::GENE2` fusion names.
 
 [Unreleased]: https://github.com/Lutri22/junctura-viewer/compare/v0.1.0...HEAD

@@ -70,6 +70,27 @@ def test_caller_output_belongs_to_its_sample(rep):
     assert (NORMAL, "GA::GB") not in rows
 
 
+JAFFAL_HEAD = ("sample,fusion genes,chrom1,base1,strand1,chrom2,base2,strand2,gap (kb),spanning pairs,spanning reads,"
+               "inframe,aligns,rearrangement,contig,contig break,classification,geneCounts1,geneCounts2,known mitelman,"
+               "known cosmic,cosmic tier,gtex samples\n")
+
+
+def test_merged_caller_output_is_matched_by_sample_name(synth):
+    # JAFFAL names samples after the input file: "<name>.fastq" for <name>.fastq.gz
+    f = synth / "jaffal_merged.csv"
+    f.write_text(JAFFAL_HEAD
+                 + f"{TUMOUR}.fastq,GA::GB,chrA,3150,+,chrB,4001,+,inf,0,5,TRUE,TRUE,TRUE,c1,120,HighConfidence,1,1,-,-,-,0\n"
+                 + "someone_else.fastq,GA::GB,chrA,3150,+,chrB,4001,+,inf,0,2,TRUE,TRUE,TRUE,c2,120,HighConfidence,1,1,-,-,-,0\n",
+                 encoding="utf-8")
+    r = run_report(synth, "--calls", str(f), out="merged.json")
+    assert r.returncode == 0, r.stderr
+    s = {x["id"]: x for x in json.loads((synth / "merged.json").read_text())["samples"]}
+    jaffa = [c for c in s[TUMOUR]["calls"] if "JAFFA" in c["caller"]]
+    assert [(c["fusion"], c["reads"]) for c in jaffa] == [("GA::GB", 5)]
+    assert not any("JAFFA" in c["caller"] for c in s[NORMAL]["calls"])
+    assert "someone_else.fastq" in r.stderr
+
+
 def test_threads_give_the_same_report(synth, rep):
     r = run_report(synth, "--threads", "2", out="report2.json")
     assert r.returncode == 0, r.stderr

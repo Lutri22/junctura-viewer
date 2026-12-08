@@ -27,6 +27,7 @@ requirements:
     - python >=3.10
     - pip
     - hatchling >=1.27
+    - hatch-fancy-pypi-readme >=24
   run:
     - python >=3.10
     - pysam >=0.21

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/assets/logo-dark.svg">
-    <img src="https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/assets/logo.svg" alt="Junctura Viewer" width="390">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="Junctura Viewer" width="390">
   </picture>
 </p>
 
@@ -14,7 +14,7 @@ An interactive viewer for fusion transcripts, built for long-read RNA sequencing
   <a href="https://github.com/Lutri22/junctura-viewer/blob/main/LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-555555"></a>
 </p>
 
-![Junctura Viewer showing an EML4::ALK fusion as a metro map](https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/docs/screenshot.png)
+![Junctura Viewer showing an EML4::ALK fusion as a metro map](docs/screenshot.png)
 
 > **Status: early release (0.1).** The viewer opens caller output directly in the browser, and the `junctura` command turns indexed BAM files and a GTF into a report with the real reads. Formats and options may still change; see the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
 
@@ -38,7 +38,7 @@ Most fusion visualisations show where two genes break and stop there. Junctura V
 
 | Sashimi view | Two samples side by side |
 | --- | --- |
-| ![Sashimi plot with exon models](https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/docs/sashimi.png) | ![Tumour and treated samples compared](https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/docs/side-by-side.png) |
+| ![Sashimi plot with exon models](docs/sashimi.png) | ![Tumour and treated samples compared](docs/side-by-side.png) |
 
 ## Install and use
 

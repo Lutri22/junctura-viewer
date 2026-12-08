@@ -399,6 +399,21 @@ def _num(d, *keys):
     return int(t)
 
 
+READ_EXT = re.compile(r"\.(fastq|fq|fasta|fa|bam|cram|sam)(\.gz|\.bz2)?$", re.I)
+
+
+def match_sample(name, ids):
+    """The sheet sample a caller's sample name refers to. Callers often name samples
+    after the input file (JAFFAL: reads.fastq.gz gives 'reads.fastq'), so a read-file
+    extension is ignored when the name itself is not in the sheet."""
+    if not name:
+        return None
+    if name in ids:
+        return name
+    base = READ_EXT.sub("", name)
+    return base if base in ids else None
+
+
 def parse_call_rows(path):
     """Calls in CTAT-LR-Fusion, STAR-Fusion, JAFFA/JAFFAL or Arriba output, as
     dicts with a, b, reads, caller, sample (when the file has a sample column)
@@ -558,12 +573,17 @@ def build(args):
             rows = parse_call_rows(path)
         except (ValueError, OSError) as e:
             sys.exit(str(e))
+        unknown = set()
         for c in rows:
             if (c["a"], c["b"]) not in pairs:
                 pairs.append((c["a"], c["b"]))
-            s = sample or (c["sample"] if c["sample"] in ids else None)
+            s = sample or match_sample(c["sample"], ids)
             if s:
                 called[s].append(c)
+            elif c["sample"]:
+                unknown.add(c["sample"])
+        if unknown:
+            log(f"{path}: no sample in the sheet is called {', '.join(sorted(unknown))}; those calls only add fusions to look at")
 
     for c in args.calls or []:
         take(c)

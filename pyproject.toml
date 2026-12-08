@@ -1,12 +1,11 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24"]
 build-backend = "hatchling.build"
 
 [project]
 name = "junctura-viewer"
-dynamic = ["version"]
+dynamic = ["version", "readme"]
 description = "Interactive gene fusion viewer and report generator for long-read RNA data"
-readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
@@ -39,6 +38,21 @@ Homepage = "https://github.com/Lutri22/junctura-viewer"
 Source = "https://github.com/Lutri22/junctura-viewer"
 Issues = "https://github.com/Lutri22/junctura-viewer/issues"
 Changelog = "https://github.com/Lutri22/junctura-viewer/blob/main/CHANGELOG.md"
+
+# The README uses relative links, which work on GitHub; the copy on PyPI gets absolute ones
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(\]\(|src="|srcset=")((?:docs|assets)/[^)"]+\.(?:png|svg))'
+replacement = '\1https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/\2'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#|mailto:)([^)]+)\)'
+replacement = '](https://github.com/Lutri22/junctura-viewer/blob/main/\1)'
 
 [tool.hatch.version]
 path = "src/junctura/__init__.py"
