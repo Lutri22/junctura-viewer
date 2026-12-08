@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo.svg" alt="Junctura Viewer" width="390">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/assets/logo.svg" alt="Junctura Viewer" width="390">
   </picture>
 </p>
 
@@ -9,13 +9,14 @@
 An interactive viewer for fusion transcripts, built for long-read RNA sequencing.</p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-555555"></a>
-  <img alt="Status: pilot" src="https://img.shields.io/badge/status-pilot-555555">
+  <a href="https://github.com/Lutri22/junctura-viewer/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/Lutri22/junctura-viewer/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://pypi.org/project/junctura-viewer/"><img alt="PyPI" src="https://img.shields.io/pypi/v/junctura-viewer?color=555555"></a>
+  <a href="https://github.com/Lutri22/junctura-viewer/blob/main/LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-555555"></a>
 </p>
 
-![Junctura Viewer showing an EML4::ALK fusion as a metro map](docs/screenshot.png)
+![Junctura Viewer showing an EML4::ALK fusion as a metro map](https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/docs/screenshot.png)
 
-> **Status: pilot.** The viewer works end to end on built-in simulated data and reads the junction calls from common fusion callers. Loading real reads (BAM) and gene annotation (GTF) is the next milestone. See the [roadmap](#roadmap).
+> **Status: early release (0.1).** The viewer opens caller output directly in the browser, and the `junctura` command turns indexed BAM files and a GTF into a report with the real reads. Formats and options may still change; see the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
 
 ## Why
 
@@ -36,21 +37,36 @@ Most fusion visualisations show where two genes break and stop there. Junctura V
 
 | Sashimi view | Two samples side by side |
 | --- | --- |
-| ![Sashimi plot with exon models](docs/sashimi.png) | ![Tumour and treated samples compared](docs/side-by-side.png) |
+| ![Sashimi plot with exon models](https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/docs/sashimi.png) | ![Tumour and treated samples compared](https://raw.githubusercontent.com/Lutri22/junctura-viewer/main/docs/side-by-side.png) |
 
-## Try it
+## Install and use
 
-Junctura Viewer is a single HTML file with no dependencies and no build step.
+There are two parts, and you may need only the first.
 
-1. Download or clone this repository.
-2. Open [`app/index.html`](app/index.html) in a recent browser (Chrome, Edge, Firefox or Safari).
-3. Explore the simulated demo, or choose **Load caller output…** and pick one of the files in [`examples/`](examples/) or your own.
+**The viewer** is one HTML file with no dependencies, no build step and nothing to install.
 
-Your files are read by the browser on your computer. Nothing is uploaded, and the page loads nothing from other sites.
+1. Download `junctura-viewer.html` from the [latest release](https://github.com/Lutri22/junctura-viewer/releases/latest), or use [`app/index.html`](app/index.html) from a clone of this repository.
+2. Open it in a recent browser (Chrome, Edge, Firefox or Safari).
+3. Explore the simulated demo, or choose **Load caller output or report…** and pick one of the files in [`examples/`](examples/) or your own.
 
-### With your own reads
+From caller output alone you see the junctions, their support and the call list. Your files are read by the browser on your computer. Nothing is uploaded, and the page loads nothing from other sites.
 
-The `junctura` command (`pip install` this repository; it needs [pysam](https://github.com/pysam-developers/pysam)) reads indexed BAM files, a GTF and the fusions to look at, and writes a report with the real reads, isoforms, frame, protein and per-sample counts. Open the report in the viewer, or open the HTML copy it writes. Reads can be drawn on the fusion transcript or on the genome, against the canonical transcripts or a collapsed model of all isoforms. See [docs/real-data.md](docs/real-data.md), which also has a small public test set (SG-NEx K562 and MCF7, BCR::ABL1).
+**The `junctura` command** builds the full picture from your reads: isoforms, reads, frame, protein and per-sample counts. It runs on Linux and macOS (on Windows, through WSL) with Python 3.10 or later:
+
+```sh
+pip install junctura-viewer
+```
+
+It uses [pysam](https://github.com/pysam-developers/pysam), which pip installs for you; if that fails on your system, install pysam from bioconda first. Then:
+
+```sh
+junctura sheet samples.tsv                     # check the sample sheet
+junctura report --samples samples.tsv --gtf genes.gtf.gz \
+    --fusion BCR::ABL1 -o report.json --html report.html
+junctura view report.json --open               # or open report.html
+```
+
+The command reads indexed BAM or CRAM files, local or remote, and only the regions of the fusion partners. The report opens in the viewer (**Load caller output or report…**), or as `report.html`, a copy of the viewer with the report built in that you can share as a single file. Reads can be drawn on the fusion transcript or on the genome, against the canonical transcripts or a collapsed model of all isoforms. See [docs/real-data.md](docs/real-data.md) for every option and a small public test set (SG-NEx K562 and MCF7, BCR::ABL1).
 
 ## Supported caller output
 

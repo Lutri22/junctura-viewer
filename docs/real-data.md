@@ -4,7 +4,7 @@ Caller output alone gives the junction and its support. For the other views (iso
 
 ## Install
 
-Python 3.9 or later on Linux or macOS (Windows through WSL). pysam is easiest from bioconda, then the package from this repository:
+Python 3.10 or later on Linux or macOS (Windows through WSL). pysam is easiest from bioconda, then the package from this repository:
 
 ```bash
 micromamba create -n junctura -c conda-forge -c bioconda python=3.12 pysam samtools

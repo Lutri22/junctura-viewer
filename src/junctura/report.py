@@ -741,7 +741,6 @@ def build(args):
             b1, b2 = c1[1][len(c1[0]):], c2[1][len(c2[0]):]
             event = f"t({c1[0]};{c2[0]})({b1};{b2}) or insertion; not resolved by RNA"
             evs, dtxt = f"translocation t({c1[0]};{c2[0]})", "different chromosomes"
-        nAx, nBx = len(tA.exons), len(tB.exons)
         rr = sum(1 for x in allr if x["annA"] and x["annB"])
 
         # ---- exon models, then pass 2: exon coverage and wild-type reads
@@ -794,7 +793,6 @@ def build(args):
                 gs, ge = (s, s + L - 1) if gA.strand == "+" else (e - L + 1, e)
                 lay.append(("a", n, c, c + L, gs, ge))
                 c += L
-            J = c
             for n in range(bMin, len(eB) + 1):
                 s, e = eB[n - 1]
                 L = bCut.get(n) or (e - s + 1)
@@ -942,7 +940,7 @@ def build(args):
                         calls.append({**row, "type": f"{len(s['c'][fid])} junction{'s' if len(s['c'][fid]) > 1 else ''} · split reads{by}"})
                     elif cl:
                         calls.append({**row, "nosup": True, "type": f"called by {', '.join(c['caller'] for c in cl)}; no split reads in this BAM"})
-        log(f"  isoforms: " + ", ".join(f"{isoid[k]} {iso_info[k]['frame']} ({jun[k]} reads)" for k in keep))
+        log("  isoforms: " + ", ".join(f"{isoid[k]} {iso_info[k]['frame']} ({jun[k]} reads)" for k in keep))
 
     done = {c["key"] for c in calls}
     for s in samples:  # caller calls whose fusion had no reads anywhere

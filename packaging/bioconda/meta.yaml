@@ -24,11 +24,11 @@ build:
 
 requirements:
   host:
-    - python >=3.9
+    - python >=3.10
     - pip
     - hatchling >=1.27
   run:
-    - python >=3.9
+    - python >=3.10
     - pysam >=0.21
 
 test:

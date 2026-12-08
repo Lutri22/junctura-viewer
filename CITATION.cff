@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: If you use Junctura Viewer in your work, please cite it as below.
+title: Junctura Viewer
+type: software
+authors:
+  - alias: Lutri22
+version: 0.1.0
+date-released: 2026-12-08
+license: MIT
+repository-code: https://github.com/Lutri22/junctura-viewer
+abstract: An interactive viewer and report generator for gene fusion transcripts from long-read RNA sequencing.
+keywords: [gene fusion, long-read sequencing, RNA-seq, visualization, bioinformatics]

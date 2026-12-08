@@ -19,4 +19,13 @@ The viewer is a single file, [`app/index.html`](app/index.html), with no build s
 - Check your change in light and dark mode and at a narrow (phone) width.
 - Describe user-visible changes under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
 
+The `junctura` command lives in [`src/junctura/`](src/junctura/). To work on it:
+
+```sh
+pip install -e '.[test]'
+pytest
+```
+
+The tests build small synthetic BAM files, so no data needs downloading. The browser tests run only when Playwright is installed (`pip install playwright && playwright install chromium`). Never commit real sequencing data, reports built from it or anything identifying a patient.
+
 By contributing you agree that your contribution is released under the [MIT licence](LICENSE).

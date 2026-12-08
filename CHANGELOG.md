@@ -4,6 +4,10 @@ All notable changes to Junctura Viewer are listed here. The format follows [Keep
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-08
+
+First public release.
+
 ### Added
 
 - A single-file viewer with a built-in simulated demo: an EML4::ALK fusion with three isoforms and a novel KIF5B fusion to an unannotated region, across control, tumour and treated samples.
@@ -22,3 +26,6 @@ All notable changes to Junctura Viewer are listed here. The format follows [Keep
 ### Fixed
 
 - JAFFA output with `GENE1::GENE2` fusion names.
+
+[Unreleased]: https://github.com/Lutri22/junctura-viewer/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Lutri22/junctura-viewer/releases/tag/v0.1.0
